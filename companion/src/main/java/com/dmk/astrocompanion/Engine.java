@@ -259,7 +259,7 @@ final class Engine {
             String cq = "";
             if (qm != null && !qm.isEmpty()) {
                 String age = qa == null || qa.isEmpty() ? "" : " \u00B7 " + qa;
-                int room = Math.max(4, 20 - qm.length() - 1 - age.length());
+                int room = Math.max(4, 24 - qm.length() - 1 - age.length());
                 String pl = qp == null ? "" : qp;
                 cq = qm + " " + (pl.length() > room ? pl.substring(0, room).trim() : pl) + age;
             }
@@ -267,7 +267,7 @@ final class Engine {
             String is = v.get("iss");
             v.put("ciss", is == null || is.isEmpty() ? "" : "ISS " + is.replace(" ", " \u00B7 "));
             String ds = loc ? Astro.deepSky(now, lat, lon) : "";
-            v.put("cds", ds == null ? "" : (ds.length() > 18 ? ds.substring(0, 18) : ds));
+            v.put("cds", ds == null ? "" : (ds.length() > 24 ? ds.substring(0, 24) : ds));
         }
         if (screen == Panel.SKY) {
             // the ISS pass, the sun countdown and tonight's deep-sky target live on their own screen

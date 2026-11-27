@@ -624,9 +624,9 @@ D(126, 228, 'dew', 6, 'DEW %s', 13, SOFT, 'START', 70, sample='19°', empty='')
 D(225, 82, 'decl', 11, '%s', 14, '#FFD27A', 'CENTER', 90, sample='DEC −17.2°', empty='')
 # centre lines, where the clock hands used to be
 D(236, 243, 'cdn', 20, '%s', 15, '#FFB86B', 'CENTER', 190, font='barlow_medium', sample='SUNSET IN 6h 42m', empty='')
-D(232, 274, 'cq', 20, '%s', 15, '#FF8A6B', 'CENTER', 180, font='barlow_semibold', sample='M5.4 COLOMBIA · 2H', empty='')
+D(232, 274, 'cq', 24, '%s', 15, '#FF8A6B', 'CENTER', 180, font='barlow_semibold', sample='M5.4 COLOMBIA · 2H', empty='')
 D(232, 297, 'ciss', 22, '%s', 15, '#7FD8FF', 'CENTER', 180, font='barlow_semibold', sample='ISS 19:42 · 58°', empty='')
-D(266, 320, 'cds', 18, '%s', 14, '#C9B3FF', 'CENTER', 120, font='barlow_semibold', sample='M45 PLEIADES 01:28', empty='')
+D(225, 152, 'cds', 24, '%s', 15, '#C9B3FF', 'CENTER', 220, font='barlow_semibold', sample='M45 PLEIADES 01:28', empty='')
 # quakes: strongest of the last 24 h, how long ago, how many, nearest to you
 D(110, 390, 'qmag', 5, '%s', 17, QRED, 'START', 44, to=QP)
 D(148, 390, 'qplace', 16, '%s', 15, WHITE, 'START', 140, to=QP)
