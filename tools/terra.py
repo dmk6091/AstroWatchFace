@@ -385,6 +385,13 @@ def star():
     return im
 
 
+def bolt():
+    im = canvas()
+    dd = ImageDraw.Draw(im)
+    dd.polygon([(115, 15), (50, 112), (92, 112), (78, 188), (150, 80), (106, 80)], fill=hexrgb('#FFD666'))
+    return im
+
+
 def haze():
     im = canvas()
     dd = ImageDraw.Draw(im)
@@ -395,11 +402,11 @@ def haze():
 
 
 for name, im in (('ic_wave', wave()), ('ic_quake', seismo()), ('ic_rain', umbrella()), ('ic_wind', windy()),
-                 ('ic_press', gauge()), ('ic_sea', swell()), ('ic_air', haze()), ('ic_alert', warn()), ('ic_sky', star())):
+                 ('ic_press', gauge()), ('ic_sea', swell()), ('ic_air', haze()), ('ic_alert', warn()), ('ic_sky', star()), ('ic_grid', bolt())):
     im.resize((44, 44), Image.LANCZOS).save(os.path.join(RES, 'drawable-nodpi', name + '.png'))
 
 
-NPAN = 9
+NPAN = 10
 DOTW = 8 * NPAN      # width of the dots strip in face units
 
 
@@ -575,7 +582,7 @@ def D(x, y, name, width, template, size, color, align='CENTER', w=None, font='ba
 
 
 # bottom panel: three screens (tide / quakes / rain), the companion picks one, a tap goes to the next
-PANEL = {'tide': [], 'quake': [], 'rain': [], 'wind': [], 'press': [], 'sea': [], 'air': [], 'alert': [], 'sky': []}
+PANEL = {'tide': [], 'quake': [], 'rain': [], 'wind': [], 'press': [], 'sea': [], 'air': [], 'alert': [], 'sky': [], 'grid': []}
 QRED = '#FF5440'
 
 
@@ -614,7 +621,7 @@ D(108, 390, 'xh', 17, '%s', 17, WHITE, 'START', 176, to=XP)
 D(340, 390, 'xl', 11, '%s', 14, SOFT, 'END', 90, to=XP)
 D(172, 407, 'xa', 16, '%s', 15, SOFT, 'CENTER', 112, to=XP)
 D(282, 407, 'xb', 16, '%s', 15, SOFT, 'CENTER', 112, to=XP)
-for k_ in ('press', 'sea', 'air', 'alert', 'sky'):
+for k_ in ('press', 'sea', 'air', 'alert', 'sky', 'grid'):
     PANEL[k_].extend(XP)
 # text along the bezel in the empty strips at 9 and 3 o'clock (reads upward on the left, downward on
 # the right, letters' tops toward the edge). Angles: 0 = 12 o'clock, clockwise.
@@ -654,7 +661,7 @@ def ptxt(x, y, s, size, color, align):
 SCREENS = (('tide', 'ic_wave', None), ('quake', 'ic_quake', ('-24h', 'NOW')), ('rain', 'ic_rain', ('NOW', '+2h')),
            ('wind', 'ic_wind', ('-6h', '+18h')), ('press', 'ic_press', ('-6h', '+18h')),
            ('sea', 'ic_sea', ('-6h', '+18h')), ('air', 'ic_air', ('-6h', '+18h')),
-           ('alert', 'ic_alert', ('-8h', 'NOW')), ('sky', 'ic_sky', None))
+           ('alert', 'ic_alert', ('-8h', 'NOW')), ('sky', 'ic_sky', None), ('grid', 'ic_grid', None))
 for i, (name, ic, ends) in enumerate(SCREENS):
     PANEL[name].insert(0, pimg(ic, 92 - 11, 390 - 11, 22, 22) + pimg('dots_%d' % i, 225 - DOTW / 2, 336, DOTW, 10))
     if ends:

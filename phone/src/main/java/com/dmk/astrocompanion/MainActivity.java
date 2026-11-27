@@ -850,11 +850,11 @@ public class MainActivity extends Activity {
         ui.label(c, "Bottom panel on the face");
         ui.gap(c, 10);
         LinearLayout seg = ui.row(c);
-        String[] ps = {"Tide", "Quake", "Rain", "Wind", "Press", "Sea", "Air", "Alert", "Sky"};
+        String[] ps = {"Tide", "Quake", "Rain", "Wind", "Press", "Sea", "Air", "Alert", "Sky", "Grid"};
         int pn = w == null ? 0 : w.getInt(Link.K_PANEL, 0);
         for (int i = 0; i < ps.length; i++) {
             final int k = i;
-            TextView t = ui.text(null, ps[i], 14, pn == i ? Ui.WHITE : Ui.SOFT, ui.semi);
+            TextView t = ui.text(null, ps[i], 12, pn == i ? Ui.WHITE : Ui.SOFT, ui.semi);
             t.setGravity(Gravity.CENTER);
             t.setPadding(0, ui.dp(12), 0, ui.dp(12));
             t.setBackground(Ui.round(pn == i ? Ui.SEL : Ui.CARD2, ui.dp(16)));

@@ -246,6 +246,14 @@ final class Engine {
             v.put("xb", dsky == null || dsky.isEmpty() ? "NO DEEP-SKY TARGET UP" : dsky);
         }
 
+        if (screen == Panel.GRID) {
+            try {
+                Grid.values(p, v, now);
+            } catch (Throwable t) {
+                Log.w(TAG, "grid: " + t);
+            }
+        }
+
         // tide
         Tide.Series s = Tide.Series.load(p);
         int idx = p.getInt("tidePlace", -1);

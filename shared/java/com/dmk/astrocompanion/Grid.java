@@ -1,0 +1,226 @@
+package com.dmk.astrocompanion;
+
+import android.content.SharedPreferences;
+import android.util.Log;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.net.URLEncoder;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.TimeZone;
+
+/**
+ * The Grid screen: nearest substation and power plant (OpenStreetMap) and the all-India grid frequency
+ * range of the last full day (energymap.in, which republishes Grid-India data once a day).
+ */
+final class Grid {
+    private static final String OVERPASS = "https://overpass-api.de/api/interpreter?data=";
+    private static final String FREQ = "https://www.energymap.in/api/intelligence/grid-frequency-blocks?days=3";
+    private static final long DAY = 86_400_000L;
+
+    private Grid() {}
+
+    // ------------------------------------------------------------ download
+
+    static String refresh(SharedPreferences p, SharedPreferences.Editor e, double lat, double lon, long now) {
+        String st = "";
+        String key = String.format(Locale.US, "%.1f,%.1f", lat, lon);
+        if (!key.equals(p.getString("gridKey", "")) || now - p.getLong("gridT", 0) > 7 * DAY) {
+            try {
+                String ss = nearest(lat, lon, "substation", 30000, true);
+                String pl = nearest(lat, lon, "plant", 150000, false);
+                e.putString("gridSS", ss).putString("gridPL", pl).putString("gridKey", key).putLong("gridT", now);
+                st = "grid ok";
+            } catch (Throwable t) {
+                Log.w(Store.TAG, "grid osm: " + t);
+                st = "grid failed";
+            }
+        } else st = "grid cached";
+        if (now - p.getLong("gridFT", 0) > 3 * 3600_000L) {
+            try {
+                String r = frequency(Net.get(FREQ), now);
+                e.putString("gridF", r).putLong("gridFT", now);
+                st += ", freq " + (r.isEmpty() ? "empty" : "ok");
+            } catch (Throwable t) {
+                Log.w(Store.TAG, "grid freq: " + t);
+                st += ", freq failed";
+            }
+        }
+        return st;
+    }
+
+    /** "name|kV|km|kind" of the nearest feature of that power=* type, or "" when none. */
+    private static String nearest(double lat, double lon, String power, int radius, boolean major) throws Exception {
+        String q = String.format(Locale.US, "[out:json][timeout:25];(node[\"power\"=\"%1$s\"](around:%2$d,%3$.4f,%4$.4f);"
+                + "way[\"power\"=\"%1$s\"](around:%2$d,%3$.4f,%4$.4f););out center tags 80;", power, radius, lat, lon);
+        JSONArray els = new JSONObject(Net.get(OVERPASS + URLEncoder.encode(q, "UTF-8"))).getJSONArray("elements");
+        String best = "", fallback = "";
+        double bd = 1e9, fd = 1e9;
+        for (int i = 0; i < els.length(); i++) {
+            JSONObject o = els.getJSONObject(i);
+            JSONObject tg = o.optJSONObject("tags");
+            if (tg == null) continue;
+            double la = o.optDouble("lat", Double.NaN), lo = o.optDouble("lon", Double.NaN);
+            JSONObject c = o.optJSONObject("center");
+            if (c != null) {
+                la = c.optDouble("lat", la);
+                lo = c.optDouble("lon", lo);
+            }
+            if (Double.isNaN(la) || Double.isNaN(lo)) continue;
+            double km = Quakes.km(la, lo, lat, lon);
+            String name = tg.optString("name:en", tg.optString("name", ""));
+            double kv = maxKv(tg.optString("voltage", ""));
+            String kind = power.equals("plant") ? tg.optString("plant:source", tg.optString("generator:source", "")) : "";
+            String rec = name.replace('|', ' ') + "|" + (kv > 0 ? Math.round(kv) : 0) + "|" + Math.round(km) + "|" + kind;
+            String sub = tg.optString("substation", "");
+            boolean minor = sub.equals("minor_distribution") || sub.equals("distribution");
+            boolean good = major ? (!minor && (kv >= 33 || (kv == 0 && !name.isEmpty()))) : !name.isEmpty();
+            if (good && km < bd) {
+                bd = km;
+                best = rec;
+            }
+            if (km < fd) {
+                fd = km;
+                fallback = rec;
+            }
+        }
+        return best.isEmpty() ? fallback : best;
+    }
+
+    private static double maxKv(String v) {
+        double m = 0;
+        for (String s : v.split("[;,]")) {
+            try {
+                m = Math.max(m, Double.parseDouble(s.trim()) / 1000.0);
+            } catch (Exception ignored) {
+            }
+        }
+        return m;
+    }
+
+    /** Looks for objects holding a frequency (45..55 Hz) and a timestamp, and returns "label|min|max" of the latest full day. */
+    private static String frequency(String body, long now) throws Exception {
+        List<double[]> pts = new ArrayList<>();   // {epochMs, hz}
+        Object root = new org.json.JSONTokener(body).nextValue();
+        collect(root, pts);
+        if (pts.isEmpty()) return "";
+        SimpleDateFormat day = new SimpleDateFormat("yyyyMMdd", Locale.US);
+        day.setTimeZone(TimeZone.getTimeZone("Asia/Kolkata"));
+        String today = day.format(new Date(now)), pick = "";
+        for (double[] x : pts) {
+            String d = day.format(new Date((long) x[0]));
+            if (!d.equals(today) && d.compareTo(pick) > 0) pick = d;
+        }
+        if (pick.isEmpty()) return "";
+        double lo = 99, hi = 0;
+        int n = 0;
+        for (double[] x : pts) {
+            if (!day.format(new Date((long) x[0])).equals(pick)) continue;
+            lo = Math.min(lo, x[1]);
+            hi = Math.max(hi, x[1]);
+            n++;
+        }
+        if (n < 4) return "";
+        String yday = day.format(new Date(now - DAY));
+        String label = pick.equals(yday) ? "YDAY" : new SimpleDateFormat("d MMM", Locale.US) {{
+            setTimeZone(TimeZone.getTimeZone("Asia/Kolkata"));
+        }}.format(parseDay(pick)).toUpperCase(Locale.US);
+        return label + "|" + String.format(Locale.US, "%.2f", lo) + "|" + String.format(Locale.US, "%.2f", hi);
+    }
+
+    private static Date parseDay(String s) {
+        try {
+            SimpleDateFormat f = new SimpleDateFormat("yyyyMMdd", Locale.US);
+            f.setTimeZone(TimeZone.getTimeZone("Asia/Kolkata"));
+            return f.parse(s);
+        } catch (Exception e) {
+            return new Date();
+        }
+    }
+
+    private static void collect(Object o, List<double[]> out) {
+        if (o instanceof JSONArray) {
+            JSONArray a = (JSONArray) o;
+            for (int i = 0; i < a.length(); i++) collect(a.opt(i), out);
+        } else if (o instanceof JSONObject) {
+            JSONObject j = (JSONObject) o;
+            double hz = Double.NaN;
+            long t = -1;
+            java.util.Iterator<String> it = j.keys();
+            while (it.hasNext()) {
+                String k = it.next();
+                Object val = j.opt(k);
+                String kl = k.toLowerCase(Locale.US);
+                if (val instanceof Number && (kl.contains("freq") || kl.equals("hz") || kl.equals("value"))) {
+                    double d = ((Number) val).doubleValue();
+                    if (d > 45 && d < 55) hz = d;
+                } else if (t < 0 && (kl.contains("time") || kl.contains("ts") || kl.contains("date") || kl.contains("block"))) {
+                    t = parseTime(val);
+                }
+                if (val instanceof JSONArray || val instanceof JSONObject) collect(val, out);
+            }
+            if (!Double.isNaN(hz) && t > 0) out.add(new double[]{t, hz});
+        }
+    }
+
+    private static long parseTime(Object v) {
+        try {
+            if (v instanceof Number) {
+                long n = ((Number) v).longValue();
+                return n < 100_000_000_000L ? n * 1000 : n;
+            }
+            String s = String.valueOf(v);
+            if (s.length() < 16) return -1;
+            s = s.replace("Z", "+0000").replaceAll("([+-]\\d\\d):(\\d\\d)$", "$1$2").replaceAll("\\.\\d+", "");
+            if (!s.matches(".*[+-]\\d{4}$")) s += "+0530";
+            SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.US);
+            return f.parse(s.replace(' ', 'T')).getTime();
+        } catch (Throwable t) {
+            return -1;
+        }
+    }
+
+    // ------------------------------------------------------------ the screen
+
+    static void values(SharedPreferences p, Map<String, String> v, long now) {
+        String[] ss = p.getString("gridSS", "").split("\\|", -1), pl = p.getString("gridPL", "").split("\\|", -1);
+        boolean haveSS = ss.length >= 4 && !ss[0].isEmpty() || ss.length >= 4 && !ss[2].isEmpty();
+        if (!p.contains("gridKey") || (!haveSS && p.getString("gridPL", "").isEmpty())) {
+            v.put("xh", "GRID: NO DATA");
+            fill(p, v);
+            return;
+        }
+        if (haveSS) {
+            String nm = ss[0].isEmpty() ? "SUBSTATION" : ss[0].toUpperCase(Locale.US).replace(" SUBSTATION", "").replace(" SS", " SS");
+            v.put("xh", cut(nm, 17));
+            v.put("xl", (ss[1].equals("0") ? "" : ss[1] + "kV ") + ss[2] + "km");
+        } else v.put("xh", "NO SUBSTATION NEAR");
+        if (pl.length >= 4 && !pl[2].isEmpty()) {
+            String nm = pl[0].isEmpty() ? kindWord(pl[3]) : pl[0].toUpperCase(Locale.US);
+            String d = " " + pl[2] + "km";
+            v.put("xa", cut(nm, 16 - d.length()) + d);
+        } else v.put("xa", "NO PLANT WITHIN 150km");
+        fill(p, v);
+    }
+
+    private static void fill(SharedPreferences p, Map<String, String> v) {
+        String[] f = p.getString("gridF", "").split("\\|");
+        if (f.length == 3) v.put("xb", f[0] + " " + f[1] + "-" + f[2]);
+        else v.put("xb", "FREQ: NO DATA");
+    }
+
+    private static String kindWord(String k) {
+        if (k.isEmpty()) return "POWER PLANT";
+        return k.toUpperCase(Locale.US) + " PLANT";
+    }
+
+    private static String cut(String s, int n) {
+        return s.length() <= n ? s : s.substring(0, n);
+    }
+}
