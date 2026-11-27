@@ -595,7 +595,7 @@ D(250, 387, 'tnow', 5, '%s m', 17, WHITE, 'CENTER', 70, sample='1.8', to=TP)
 D(328, 387, 'tstate', 7, '%s', 14, '#5BA8F2', 'END', 70, sample='RISING', empty='', to=TP)
 D(182, 402, 'hit', 5, 'HIGH %s', 15, SOFT, 'CENTER', 100, sample='14:32', empty='--:--', to=TP)
 D(268, 402, 'lot', 5, 'LOW %s', 15, SOFT, 'CENTER', 100, sample='21:48', empty='--:--', to=TP)
-D(225, 107, 'alert', 26, '%s', 16, '#FF7FB8', 'CENTER', 250, sample='CYCLONE SIMON · 820 km', empty='')
+D(225, 107, 'alert', 40, '%s', 15, '#FF7FB8', 'CENTER', 300, sample='CYCLONE SIMON · ARABIAN SEA · 820 km', empty='')
 D(144, 246, 'feels', 6, 'FEELS %s', 13, SOFT, 'START', 70, sample='27°', empty='')
 # quakes: strongest of the last 24 h, how long ago, how many, nearest to you
 D(110, 390, 'qmag', 5, '%s', 17, QRED, 'START', 44, to=QP)

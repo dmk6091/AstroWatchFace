@@ -308,8 +308,31 @@ final class Alerts {
     }
 
     /** One line for an alert: "CYCLONE SIMON · 820 km", "HEAVY RAIN · PUNE". */
+    /** Rough sea / ocean basin a position is over, for the cyclone line. Boxes are checked in order, most specific first. */
+    static String waterBody(double lat, double lon) {
+        double[][] box = {
+                // minLat, maxLat, minLon, maxLon
+                {11, 16, 43, 51.5}, {12, 28, 32, 43.5}, {5, 26, 51.5, 73.5}, {6, 17, 93, 99.5}, {5, 23.5, 73.5, 93},
+                {-26, -10, 32, 45}, {7, 24.5, 99.5, 121}, {5, 30, 121, 142}, {-25, -8, 142, 165}, {18, 30.5, -98, -80.5},
+                {8, 23, -88, -60}};
+        String[] nm = {"GULF OF ADEN", "RED SEA", "ARABIAN SEA", "ANDAMAN SEA", "BAY OF BENGAL", "MOZAMBIQUE CHANNEL",
+                "SOUTH CHINA SEA", "PHILIPPINE SEA", "CORAL SEA", "GULF OF MEXICO", "CARIBBEAN SEA"};
+        for (int i = 0; i < box.length; i++) {
+            if (lat >= box[i][0] && lat <= box[i][1] && lon >= box[i][2] && lon <= box[i][3]) return nm[i];
+        }
+        if (lon >= 20 && lon <= 120 && lat >= -60 && lat <= 30) return "INDIAN OCEAN";
+        if (lon > 120 || lon < -95) return lat >= 0 ? (lon > 120 || lon > -180 && lon < -140 ? "N PACIFIC" : "E PACIFIC") : "S PACIFIC";
+        return lat >= 0 ? "N ATLANTIC" : "S ATLANTIC";
+    }
+
     static String line(A a) {
-        if ("TC".equals(a.kind)) return a.label + " · " + String.format(Locale.US, "%,d km", a.km);
+        if ("TC".equals(a.kind)) {
+            String km = String.format(Locale.US, "%,d km", a.km);
+            String full = a.label + " · " + waterBody(a.lat, a.lon) + " · " + km;
+            // long names: "TC MONTHA" instead of "CYCLONE MONTHA" so the sea still fits
+            if (full.length() > 40 && a.label.startsWith("CYCLONE ")) full = "TC " + full.substring(8);
+            return full;
+        }
         if ("FL".equals(a.kind)) return a.label + " · " + a.note;
         if ("MET".equals(a.kind)) return a.label + " · " + a.note;
         return a.label;
@@ -322,7 +345,7 @@ final class Alerts {
     /** The face's alert line ("alert", empty when all is quiet) and, for the alerts screen, xh / xl / xa / xb. */
     static void values(SharedPreferences p, Map<String, String> v, long now, double lat, double lon, boolean screen) {
         List<A> as = load(p, now, lat, lon);
-        v.put("alert", as.isEmpty() ? "" : cut(line(as.get(0)), 26));
+        v.put("alert", as.isEmpty() ? "" : cut(line(as.get(0)), 40));
         if (!screen) return;
         boolean sOk = now - p.getLong("aSachet", 0) < 6 * H;
         boolean any = p.contains(KEY);
