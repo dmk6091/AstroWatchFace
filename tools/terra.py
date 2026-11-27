@@ -763,7 +763,7 @@ battery = (arc(0, 360, '#1A2130', 1.8, launch='BATTERY_STATUS') +
 def digital(y, size, color, w=220):
     h = size * 1.2
     return ('<DigitalClock x="%d" y="%d" width="%d" height="%d"><TimeText x="0" y="0" width="%d" height="%d" '
-            'format="hh:mm" hourFormat="TWENTY_FOUR" align="CENTER"><Font family="barlow_semibold" size="%d" '
+            'format="hh:mm" hourFormat="24" align="CENTER"><Font family="barlow_semibold" size="%d" '
             'color="%s"/></TimeText></DigitalClock>') % (225 - w / 2, y - h / 2, w, h, w, h, size, color)
 
 
