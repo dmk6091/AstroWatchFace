@@ -141,6 +141,14 @@ final class Astro {
         return new long[]{rise, set};
     }
 
+    /** Length of the day in seconds (sunrise to sunset, sun's upper limb), NaN in polar day or night. */
+    static double dayLength(long ms, double lat) {
+        double dec = subsolar(ms)[0], phi = RAD * lat;
+        double c = (Math.sin(RAD * -0.833) - Math.sin(phi) * Math.sin(dec)) / (Math.cos(phi) * Math.cos(dec));
+        if (c < -1 || c > 1) return Double.NaN;
+        return 2 * Math.acos(c) / RAD / 15.0 * 3600.0;
+    }
+
     /** Sun's declination and the longitude where it is overhead (radians): {dec, lon}. */
     static double[] subsolar(long ms) {
         double d = toDays(ms);

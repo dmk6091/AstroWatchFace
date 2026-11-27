@@ -34,14 +34,7 @@ public class GlobeService extends ComplicationDataSourceService {
                     SharedPreferences p = Store.p(this);
                     long now = System.currentTimeMillis();
                     double lat = Store.d(p, "lat", Engine.FALLBACK_LAT), lon = Store.d(p, "lon", Engine.FALLBACK_LON);
-                    Globe.showQuakes = Panel.current(p, now) == Panel.QUAKES;
-                    Globe.showAlerts = Panel.current(p, now) == Panel.ALERTS;
-                    Globe.showWind = Panel.current(p, now) == Panel.WIND;
-                    int turn = Panel.spinSteps(p, now);
-                    double lon0 = ((lon + 60.0 * turn + 540) % 360 + 360) % 360 - 180;
-                    data = TideGraphService.image(type, TideGraphService.jpeg(
-                            Globe.render(this, lat, lon0, now, sunFrac(p, now), Iss.orbit(p), lat, lon, turn != 0)),
-                            "Earth", Panel.spinTap(this));
+                    data = TideGraphService.image(type, TideGraphService.jpeg(Bg.render(now, lat, lon)), "Background", null);
                 }
             } catch (Throwable t) {
                 Log.w(Engine.TAG, "globe: " + t);
@@ -59,7 +52,6 @@ public class GlobeService extends ComplicationDataSourceService {
     public ComplicationData getPreviewData(ComplicationType type) {
         if (!TideGraphService.ours(type)) return null;
         long now = System.currentTimeMillis();
-        return TideGraphService.image(type, TideGraphService.jpeg(
-                Globe.render(this, Engine.FALLBACK_LAT, Engine.FALLBACK_LON, now, 0.4)), "Earth");
+        return TideGraphService.image(type, TideGraphService.jpeg(Bg.render(now, Engine.FALLBACK_LAT, Engine.FALLBACK_LON)), "Background");
     }
 }

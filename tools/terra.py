@@ -455,12 +455,29 @@ _hd.ellipse((4, 4, 76, 76), fill=(0, 0, 0, 170))
 _hd.ellipse((12, 12, 68, 68), fill=hexrgb('#FF9A5C'))
 _hub.resize((20, 20), Image.LANCZOS).save(os.path.join(RES, 'drawable-nodpi', 'hub.png'))
 
-# fallback globe (shown until the companion sends the live one): daylit Earth over India
-_day = Image.open(os.path.join(HERE, 'textures', 'earth_day.jpg')).convert('RGB')
-_night = Image.open(os.path.join(HERE, 'textures', 'earth_night.jpg')).convert('L')
-_g = globe.render(18.62, 73.8, 1792213200000, size=W, sunfrac=None, day=_day, night=_night, lit_all=True,
-                  full=True, dim=GLOBE_DIM)
-_g = _g.resize((S, S), Image.LANCZOS)
+# background: day gradient (the companion sends the live day / dusk / night one, brightened by the moon)
+import random as _rnd
+
+
+def sky_gradient(mode='day', size=W):
+    cols = {'day': ((44, 74, 112), (16, 26, 40)), 'night': ((6, 9, 18), (11, 16, 32))}[mode]
+    g = Image.new('RGBA', (size, size), (0, 0, 0, 255))
+    px = g.load()
+    for y in range(size):
+        t = y / (size - 1)
+        c = tuple(int(cols[0][i] * (1 - t) + cols[1][i] * t) for i in range(3))
+        for x in range(size):
+            px[x, y] = c + (255,)
+    if mode == 'night':
+        r = _rnd.Random(4)
+        d = ImageDraw.Draw(g)
+        for _ in range(90):
+            v = r.randint(90, 200)
+            d.point((r.randint(20, size - 20), r.randint(20, size - 20)), fill=(v, v, v, 255))
+    return g
+
+
+_g = sky_gradient('day', S)
 bg.alpha_composite(_g, (0, 0))
 
 bg = bg.resize((W, W), Image.LANCZOS)
@@ -595,7 +612,7 @@ D(358, 258, 'mage', 6, '%s', 16, SOFT, 'CENTER', 90, sample='6.2 d')
 D(334, 279, 'mrise', 5, '%s', 15, '#C9B3FF', 'START', 44, sample='12:05', empty='--:--')
 D(380, 279, 'mset', 5, '%s', 15, '#C9B3FF', 'START', 44, sample='23:48', empty='--:--')
 D(334, 301, 'alt', 5, '%s m', 21, WHITE, 'START', 90, sample='560')
-D(334, 325, 'dlen', 7, '%s', 19, WHITE, 'START', 90, sample='11h 41m', empty='--h --m')
+D(326, 325, 'dlen', 14, '%s', 17, WHITE, 'START', 110, sample='11h25m −21s/d', empty='--h --m')
 TP, QP, RP = PANEL['tide'], PANEL['quake'], PANEL['rain']
 D(118, 387, 'tplace', 10, '%s', 16, ICE, 'START', 110, sample='MUMBAI', empty='TIDE', to=TP)
 D(250, 387, 'tnow', 5, '%s m', 17, WHITE, 'CENTER', 70, sample='1.8', to=TP)
@@ -603,7 +620,13 @@ D(328, 387, 'tstate', 7, '%s', 14, '#5BA8F2', 'END', 70, sample='RISING', empty=
 D(182, 402, 'hit', 5, 'HIGH %s', 15, SOFT, 'CENTER', 100, sample='14:32', empty='--:--', to=TP)
 D(268, 402, 'lot', 5, 'LOW %s', 15, SOFT, 'CENTER', 100, sample='21:48', empty='--:--', to=TP)
 D(225, 107, 'alert', 40, '%s', 15, '#FF7FB8', 'CENTER', 300, sample='CYCLONE SIMON · ARABIAN SEA · 820 km', empty='')
-D(144, 246, 'feels', 6, 'FEELS %s', 13, SOFT, 'START', 70, sample='27°', empty='')
+D(126, 228, 'dew', 6, 'DEW %s', 13, SOFT, 'START', 70, sample='19°', empty='')
+D(225, 82, 'decl', 11, '%s', 14, '#FFD27A', 'CENTER', 90, sample='DEC −17.2°', empty='')
+# centre lines, where the clock hands used to be
+D(236, 243, 'cdn', 20, '%s', 15, '#FFB86B', 'CENTER', 190, font='barlow_medium', sample='SUNSET IN 6h 42m', empty='')
+D(236, 274, 'cq', 24, '%s', 16, '#FF8A6B', 'CENTER', 190, font='barlow_semibold', sample='M5.4 COLOMBIA · 2H', empty='')
+D(236, 297, 'ciss', 22, '%s', 16, '#7FD8FF', 'CENTER', 190, font='barlow_semibold', sample='ISS 19:42 · 58°', empty='')
+D(236, 320, 'cds', 24, '%s', 16, '#C9B3FF', 'CENTER', 190, font='barlow_semibold', sample='M45 PLEIADES 01:28', empty='')
 # quakes: strongest of the last 24 h, how long ago, how many, nearest to you
 D(110, 390, 'qmag', 5, '%s', 17, QRED, 'START', 44, to=QP)
 D(148, 390, 'qplace', 16, '%s', 15, WHITE, 'START', 140, to=QP)
@@ -641,7 +664,7 @@ def ARC(name, width, mid, sample, size=15, color=SOFT, span=52):
     ARCS.append((sample, mid, size, color))
 
 
-D(225, 130, 'arcl', 40, '%s', 17, WHITE, 'CENTER', 330, sample='UV 6 · 1008 hPa (+1.2) · Kp 3', empty='')
+D(225, 130, 'arcl', 40, '%s', 17, WHITE, 'CENTER', 330, sample='UV 6 · 1008 hPa (+1.2) · Kp 3 · SW 420', empty='')
 ARC('arcp', 16, 276, 'GOLDEN HOUR', size=16, color='#F2B33D', span=56)
 ARC('arcr', 26, 75, 'SUN 285°W · FACING 40°NE', size=13, span=44)
 TOTAL = sum(f[1] for f in FIELDS)     # + 1, 2 or 3 marks at the end: which screen (see Engine.pack)
@@ -737,18 +760,16 @@ battery = (arc(0, 360, '#1A2130', 1.8, launch='BATTERY_STATUS') +
            '<Compare expression="low">%s</Compare><Default>%s</Default></Condition></Group>') % (
     arc(0, 360, '#E5484D', 1.8, RING), arc(0, 360, '#5FA2F5', 1.8, RING))
 
-def analog(tint=None):
-    hh, mh = HAND_H, HAND_M
-    t = (' tintColor="%s"' % tint) if tint else ''
-    return ('<AnalogClock x="0" y="0" width="450" height="450">'
-            '<HourHand resource="hand_h" x="%d" y="%d" width="%d" height="%d" pivotX="0.5" pivotY="%.4f"%s/>'
-            '<MinuteHand resource="hand_m" x="%d" y="%d" width="%d" height="%d" pivotX="0.5" pivotY="%.4f"%s/>'
-            '</AnalogClock>') % (225 - hh[0] / 2, 225 - hh[1], hh[0], hh[1] + hh[2], hh[1] / (hh[1] + hh[2]), t,
-                                 225 - mh[0] / 2, 225 - mh[1], mh[0], mh[1] + mh[2], mh[1] / (mh[1] + mh[2]), t)
+def digital(y, size, color, w=220):
+    h = size * 1.2
+    return ('<DigitalClock x="%d" y="%d" width="%d" height="%d"><TimeText x="0" y="0" width="%d" height="%d" '
+            'format="HH:mm" hourFormat="TWENTY_FOUR" align="CENTER"><Font family="barlow_semibold" size="%d" '
+            'color="%s"/></TimeText></DigitalClock>') % (225 - w / 2, y - h / 2, w, h, w, h, size, color)
 
 
-clock = analog() + '<PartImage x="215" y="215" width="20" height="20"><Image resource="hub"/></PartImage>'
-amb_clock = analog('#C8CED8')
+CLK_Y, CLK_SIZE = 192, 78
+clock = digital(CLK_Y, CLK_SIZE, '#FFFFFF')
+amb_clock = digital(215, 84, '#C8CED8')
 _n = len(PREVIEW)
 AMB = T(225, 60, '%s  %s %s', [DOW, '[DAY]', MON], size=22, color='#7D8799', font='barlow_semibold', width=220)
 del PREVIEW[_n:]
@@ -765,7 +786,7 @@ def bitmap_font(name, prefix, count, size):
 
 xml = ['<?xml version="1.0" encoding="UTF-8"?>',
        '<WatchFace width="450" height="450">',
-       '<Metadata key="CLOCK_TYPE" value="ANALOG"/>',
+       '<Metadata key="CLOCK_TYPE" value="DIGITAL"/>',
        '<Metadata key="PREVIEW_TIME" value="10:08:32"/>',
        '<BitmapFonts>', bitmap_font('wx_day', 'wx_d_', 16, 96), bitmap_font('wx_night', 'wx_n_', 16, 96),
        '</BitmapFonts>',
@@ -811,9 +832,10 @@ if os.path.isdir(spec_dir):
 
 # ---------------------------------------------------------------- preview
 prev = out_bg.copy()
-live = globe.render(18.62, 73.8, 1792210000000, size=W, sunfrac=0.18, day=_day, night=_night, full=True,
-                    dim=GLOBE_DIM)
-prev.alpha_composite(live, (0, 0))
+live = sky_gradient('day')
+lm_ = Image.new('L', (W, W), 0)
+ImageDraw.Draw(lm_).ellipse((4, 4, W - 5, W - 5), fill=255)
+prev.paste(live, (0, 0), lm_)
 prev.alpha_composite(Image.open(os.path.join(RES, 'drawable-nodpi', 'fg.png')).convert('RGBA'), (0, 0))
 pd = ImageDraw.Draw(prev)
 gxx, gyy, gw, gh = GRAPH
@@ -821,13 +843,7 @@ pts = [(gxx + 4 + i * (gw - 8) / 60, gyy + gh / 2 - (gh / 2 - 4) * math.cos(2 * 
        for i in range(61)]
 pd.line(pts, fill=hexrgb('#5BA8F2'), width=2)
 pd.ellipse((pts[20][0] - 3, pts[20][1] - 3, pts[20][0] + 3, pts[20][1] + 3), fill=(255, 255, 255, 255))
-for img_, (w_, ln_, tl_), ang_ in ((Image.open(os.path.join(RES, 'drawable-nodpi', 'hand_h.png')), HAND_H, 10 * 30 + 4),
-                                   (Image.open(os.path.join(RES, 'drawable-nodpi', 'hand_m.png')), HAND_M, 8 * 6)):
-    big = Image.new('RGBA', (400, 400), (0, 0, 0, 0))
-    big.alpha_composite(img_.convert('RGBA'), (200 - w_ // 2, 200 - ln_))
-    big = big.rotate(-ang_, resample=Image.BICUBIC, center=(200, 200))
-    prev.alpha_composite(big, (25, 25))
-prev.alpha_composite(Image.open(os.path.join(RES, 'drawable-nodpi', 'hub.png')).convert('RGBA'), (215, 215))
+pd.text((226, CLK_Y), '11:42', font=pil_font('barlow_semibold', CLK_SIZE), fill=hexrgb('#FFFFFF'), anchor='mm')
 mi = Image.open(os.path.join(RES, 'drawable-nodpi', 'moon_09.png')).resize((msz, msz), Image.LANCZOS)
 prev.alpha_composite(mi, (358 - msz // 2, 198 - msz // 2))
 wi = Image.open(os.path.join(RES, 'drawable-nodpi', 'wx_d_14.png')).resize((isz, isz), Image.LANCZOS)

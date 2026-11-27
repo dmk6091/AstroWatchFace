@@ -129,10 +129,22 @@ final class Engine {
         v.put("sset", hm(ss));
         if (sr > 0 && ss > sr) {
             long min = (ss - sr) / 60_000;
-            v.put("dlen", (min / 60) + "h " + String.format(Locale.US, "%02d", min % 60) + "m");
+            String dl = (min / 60) + "h" + String.format(Locale.US, "%02d", min % 60) + "m";
+            if (loc) {
+                double d0 = Astro.dayLength(now, lat), d1 = Astro.dayLength(now + 86_400_000L, lat);
+                if (!Double.isNaN(d0) && !Double.isNaN(d1)) {
+                    long ds = Math.round(d1 - d0);
+                    dl += " " + (ds < 0 ? "\u2212" : "+") + Math.abs(ds) + "s/d";
+                }
+            }
+            v.put("dlen", dl);
         }
-        double feels = Store.d(p, "feels", Double.NaN);
-        if (!Double.isNaN(feels)) v.put("feels", Math.round(feels) + "°");
+        if (loc) {
+            double dec = Math.toDegrees(Astro.subsolar(now)[0]);
+            v.put("decl", "DEC " + (dec < 0 ? "\u2212" : "") + String.format(Locale.US, "%.1f", Math.abs(dec)) + "\u00B0");
+        }
+        double dew = Store.d(p, "dew", Double.NaN);
+        if (!Double.isNaN(dew)) v.put("dew", Math.round(dew) + "°");
         double hum = Store.d(p, "hum", Double.NaN);
         if (!Double.isNaN(hum)) v.put("hum", Math.round(hum) + "%");
         double aqi = Store.d(p, "aqi", Double.NaN);
@@ -211,6 +223,8 @@ final class Engine {
             if (k >= 5) al.append(" G").append(k - 4).append(" STORM");
             else if (k == 4) al.append(" active");
         }
+        double sw = Store.d(p, "sw", Double.NaN);
+        if (!Double.isNaN(sw)) al.append(" · SW ").append(Math.round(sw));
         v.put("arcl", al.toString());
         if (loc) {
             double saz = Astro.sunAzimuth(now, lat, lon);
@@ -235,6 +249,19 @@ final class Engine {
             Alerts.values(p, v, now, loc ? lat : FALLBACK_LAT, loc ? lon : FALLBACK_LON, screen == Panel.ALERTS);
         } catch (Throwable t) {
             Log.w(TAG, "alerts: " + t);
+        }
+        // centre lines (where the clock hands used to be): sun countdown, biggest quake, ISS pass, deep-sky target
+        {
+            double la = loc ? lat : FALLBACK_LAT, lo = loc ? lon : FALLBACK_LON;
+            String cd = Globe.countdown(ctx, now, la, lo);
+            v.put("cdn", cd == null ? "" : cd.replace(" h ", "h ").replace(" m", "m"));
+            String qm = v.get("qmag"), qp = v.get("qplace"), qa = v.get("qago");
+            String cq = qm == null || qm.isEmpty() ? "" : qm + " " + (qp == null ? "" : qp) + (qa == null || qa.isEmpty() ? "" : " \u00B7 " + qa);
+            v.put("cq", cq.length() > 24 ? cq.substring(0, 24) : cq);
+            String is = v.get("iss");
+            v.put("ciss", is == null || is.isEmpty() ? "" : "ISS " + is.replace(" ", " \u00B7 "));
+            String ds = loc ? Astro.deepSky(now, lat, lon) : "";
+            v.put("cds", ds == null ? "" : ds);
         }
         if (screen == Panel.SKY) {
             // the ISS pass, the sun countdown and tonight's deep-sky target live on their own screen

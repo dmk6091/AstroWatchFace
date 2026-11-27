@@ -24,7 +24,7 @@ final class Fetch {
         try {
             String url = String.format(Locale.US, "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f"
                     + "&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,"
-                    + "wind_direction_10m,pressure_msl,surface_pressure,weather_code,is_day"
+                    + "wind_direction_10m,pressure_msl,surface_pressure,weather_code,is_day,dew_point_2m"
                     + "&daily=sunrise,sunset,precipitation_probability_max,uv_index_max&hourly=uv_index,pressure_msl"
                     + "&timezone=auto&timeformat=unixtime&forecast_days=2" + Rain.PARAMS, lat, lon);
             JSONObject j = new JSONObject(Net.get(url));
@@ -57,6 +57,7 @@ final class Fetch {
             }
             JSONObject cur = j.getJSONObject("current");
             Store.putD(e, "feels", cur.optDouble("apparent_temperature", Double.NaN));
+            Store.putD(e, "dew", cur.optDouble("dew_point_2m", Double.NaN));
             Store.putD(e, "hum", cur.optDouble("relative_humidity_2m", Double.NaN));
             Store.putD(e, "wind", cur.optDouble("wind_speed_10m", Double.NaN));
             Store.putD(e, "windDir", cur.optDouble("wind_direction_10m", Double.NaN));
@@ -186,6 +187,19 @@ final class Fetch {
         st.append(", ").append(Quakes.refresh(e));
         st.append(", ").append(Alerts.refresh(p, e, lat, lon, now));
         st.append(", ").append(Grid.refresh(p, e, lat, lon, now));
+        try {
+            JSONArray pl = new JSONArray(Net.get("https://services.swpc.noaa.gov/products/solar-wind/plasma-2-hour.json"));
+            double sw = Double.NaN;
+            for (int i = pl.length() - 1; i >= 1 && Double.isNaN(sw); i--) {
+                try {
+                    sw = Double.parseDouble(pl.getJSONArray(i).getString(2));
+                } catch (Exception ignored) {
+                }
+            }
+            Store.putD(e, "sw", sw);
+        } catch (Throwable t) {
+            Log.w(TAG, "solar wind: " + t);
+        }
         try {
             JSONArray kp = new JSONArray(Net.get("https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json"));
             double k = Double.NaN;
