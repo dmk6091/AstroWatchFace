@@ -256,12 +256,18 @@ final class Engine {
             String cd = Globe.countdown(ctx, now, la, lo);
             v.put("cdn", cd == null ? "" : cd.replace(" h ", "h ").replace(" m", "m"));
             String qm = v.get("qmag"), qp = v.get("qplace"), qa = v.get("qago");
-            String cq = qm == null || qm.isEmpty() ? "" : qm + " " + (qp == null ? "" : qp) + (qa == null || qa.isEmpty() ? "" : " \u00B7 " + qa);
-            v.put("cq", cq.length() > 24 ? cq.substring(0, 24) : cq);
+            String cq = "";
+            if (qm != null && !qm.isEmpty()) {
+                String age = qa == null || qa.isEmpty() ? "" : " \u00B7 " + qa;
+                int room = Math.max(4, 20 - qm.length() - 1 - age.length());
+                String pl = qp == null ? "" : qp;
+                cq = qm + " " + (pl.length() > room ? pl.substring(0, room).trim() : pl) + age;
+            }
+            v.put("cq", cq);
             String is = v.get("iss");
             v.put("ciss", is == null || is.isEmpty() ? "" : "ISS " + is.replace(" ", " \u00B7 "));
             String ds = loc ? Astro.deepSky(now, lat, lon) : "";
-            v.put("cds", ds == null ? "" : ds);
+            v.put("cds", ds == null ? "" : (ds.length() > 18 ? ds.substring(0, 18) : ds));
         }
         if (screen == Panel.SKY) {
             // the ISS pass, the sun countdown and tonight's deep-sky target live on their own screen
