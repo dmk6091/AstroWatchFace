@@ -59,6 +59,11 @@ public class WatchLink extends WearableListenerService {
                     int pn = Integer.parseInt(v);
                     e.putInt("panel", pn).putLong("panelTap", System.currentTimeMillis()).putInt("panelShown", pn);
                     break;
+                case Link.K_TCKM:
+                case Link.K_FLKM:
+                    e.putInt(k, Integer.parseInt(v)).putLong("wTime", 0);
+                    refetch = true;
+                    break;
                 case Link.K_AUTO:
                 case Link.K_RAIN:
                 case Link.K_COMPASS:
@@ -136,6 +141,8 @@ public class WatchLink extends WearableListenerService {
             r.getDataMap().putBoolean(Link.K_AUTO, p.getBoolean(Link.K_AUTO, true));
             r.getDataMap().putBoolean(Link.K_RAIN, p.getBoolean(Link.K_RAIN, true));
             r.getDataMap().putBoolean(Link.K_COMPASS, p.getBoolean(Link.K_COMPASS, true));
+            r.getDataMap().putInt(Link.K_TCKM, p.getInt(Link.K_TCKM, 3000));
+            r.getDataMap().putInt(Link.K_FLKM, p.getInt(Link.K_FLKM, 1000));
             r.getDataMap().putBoolean(Link.K_ALLOWED, Installer.allowed(c));
             r.getDataMap().putLong(Link.K_REFRESHED, p.getLong("wTime", 0));
             r.getDataMap().putString(Link.K_MODEL, Build.MODEL);

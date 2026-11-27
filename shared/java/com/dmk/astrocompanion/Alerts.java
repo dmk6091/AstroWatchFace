@@ -24,7 +24,7 @@ import java.util.regex.Pattern;
  * Disaster alerts, from two free feeds fetched with the weather (~30 min):
  * <ul>
  * <li>GDACS (UN / EU): tropical cyclones and floods at Orange or Red level. Cyclones count when they are
- * within 3,000 km of you, floods in India or within 1,000 km.</li>
+ * within the range set in the phone app (3,000 km by default), floods in India or within their own range (1,000 km).</li>
  * <li>SACHET (India's NDMA): the national CAP alert feed, which carries IMD's weather warnings and
  * INCOIS's tsunami bulletins. Weather warnings are kept when they name your district (the nearest big
  * city's), tsunami alerts always.</li>
@@ -77,7 +77,8 @@ final class Alerts {
         String st = "";
         try {
             for (String type : new String[]{"TC", "FL"})
-                all.addAll(parseGdacs(type, Net.get(String.format(Locale.US, GDACS, type)), lat, lon, now));
+                all.addAll(parseGdacs(type, Net.get(String.format(Locale.US, GDACS, type)), lat, lon, now,
+                        limit(p.getInt("tcKm", 3000)), limit(p.getInt("flKm", 1000))));
             e.putLong("aGdacs", now);
             st += "gdacs ok";
         } catch (Throwable t) {
@@ -148,7 +149,12 @@ final class Alerts {
     }
 
     /** GDACS event list (GeoJSON) -> cyclones / floods that matter to you. */
-    static List<A> parseGdacs(String type, String json, double lat, double lon, long now) throws Exception {
+    /** A range setting in km, where 0 means worldwide. */
+    private static int limit(int km) {
+        return km <= 0 ? Integer.MAX_VALUE : km;
+    }
+
+    static List<A> parseGdacs(String type, String json, double lat, double lon, long now, int tcMax, int flMax) throws Exception {
         List<A> out = new ArrayList<>();
         JSONArray fs = new JSONObject(json).getJSONArray("features");
         for (int i = 0; i < fs.length(); i++) {
@@ -166,10 +172,10 @@ final class Alerts {
                 String name = pr.optString("eventname", pr.optString("name", "")).replaceAll("-\\d+$", "");
                 name = plain(name).toUpperCase(Locale.US);
                 if ("TC".equals(type)) {
-                    if (km > 3000) continue;
+                    if (km > tcMax) continue;
                     out.add(new A("TC", red ? 7 : 6, "CYCLONE " + name, red ? "RED" : "ORANGE", elat, elon, now, km));
                 } else {
-                    if (km > 1000 && !country.toLowerCase(Locale.US).contains("india")) continue;
+                    if (km > flMax && !country.toLowerCase(Locale.US).contains("india")) continue;
                     String where = plain(country).toUpperCase(Locale.US);
                     out.add(new A("FL", red ? 5 : 4, "FLOOD " + where, red ? "RED" : "ORANGE", elat, elon, now, km));
                 }

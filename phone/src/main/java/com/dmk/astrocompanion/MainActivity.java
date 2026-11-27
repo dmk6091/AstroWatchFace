@@ -766,6 +766,42 @@ public class MainActivity extends Activity {
         sendAsync(Link.SET, key + "=" + value, "Sent to the watch");
     }
 
+    private static final int[] RANGES = {500, 1000, 2000, 3000, 5000, 7500, 10000, 15000, 20000, 0};
+
+    private static String rangeText(int km) {
+        return km == 0 ? "Worldwide" : String.format(java.util.Locale.US, "%,d km", km);
+    }
+
+    /** A stepped slider for a distance, 0 = worldwide; sent to the watch when the finger lifts. */
+    private void rangeSlider(LinearLayout c, String title, String key, int def) {
+        int cur = watch != null && watch.containsKey(key) ? watch.getInt(key) : def;
+        int idx = 0;
+        for (int i = 0; i < RANGES.length; i++) if (RANGES[i] == cur) idx = i;
+        LinearLayout r = ui.row(c);
+        TextView name = ui.text(null, title, 15, Ui.WHITE, ui.semi);
+        r.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        TextView val = ui.text(null, rangeText(cur), 15, Ui.SOFT, ui.semi);
+        r.addView(val);
+        android.widget.SeekBar sb = new android.widget.SeekBar(this);
+        sb.setMax(RANGES.length - 1);
+        sb.setProgress(idx);
+        c.addView(sb, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        sb.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(android.widget.SeekBar s, int p, boolean user) {
+                val.setText(rangeText(RANGES[p]));
+            }
+
+            @Override
+            public void onStartTrackingTouch(android.widget.SeekBar s) {}
+
+            @Override
+            public void onStopTrackingTouch(android.widget.SeekBar s) {
+                set(key, RANGES[s.getProgress()]);
+            }
+        });
+    }
+
     private boolean wb(String k, boolean def) {
         DataMap w = watch;
         return w == null || !w.containsKey(k) ? def : w.getBoolean(k);
@@ -871,6 +907,13 @@ public class MainActivity extends Activity {
         ui.toggle(c, "Auto-update the watch", "checks GitHub every 3 hours", wb(Link.K_AUTO, true), v -> set(Link.K_AUTO, v));
         ui.divider(c);
         ui.toggle(c, "Compass on the face", "reading at each refresh", wb(Link.K_COMPASS, true), v -> set(Link.K_COMPASS, v));
+
+        // alert range
+        c = ui.card(content);
+        ui.label(c, "Alert range");
+        rangeSlider(c, "Cyclones", Link.K_TCKM, 3000);
+        ui.gap(c, 10);
+        rangeSlider(c, "Floods (India is always included)", Link.K_FLKM, 1000);
 
         // actions
         ui.gap(content, 4);
