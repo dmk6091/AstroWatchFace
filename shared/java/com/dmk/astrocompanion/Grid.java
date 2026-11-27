@@ -20,7 +20,8 @@ import java.util.TimeZone;
  * range of the last full day (energymap.in, which republishes Grid-India data once a day).
  */
 final class Grid {
-    private static final String OVERPASS = "https://overpass-api.de/api/interpreter?data=";
+    private static final String[] OVERPASS = {"https://overpass-api.de/api/interpreter?data=",
+            "https://overpass.kumi.systems/api/interpreter?data=", "https://overpass.private.coffee/api/interpreter?data="};
     private static final String FREQ = "https://www.energymap.in/api/intelligence/grid-frequency-blocks?days=3";
     private static final long DAY = 86_400_000L;
 
@@ -39,7 +40,7 @@ final class Grid {
                 st = "grid ok";
             } catch (Throwable t) {
                 Log.w(Store.TAG, "grid osm: " + t);
-                st = "grid failed";
+                st = "grid failed (" + why(t) + ")";
             }
         } else st = "grid cached";
         if (now - p.getLong("gridFT", 0) > 3 * 3600_000L) {
@@ -49,7 +50,7 @@ final class Grid {
                 st += ", freq " + (r.isEmpty() ? "empty" : "ok");
             } catch (Throwable t) {
                 Log.w(Store.TAG, "grid freq: " + t);
-                st += ", freq failed";
+                st += ", freq failed (" + why(t) + ")";
             }
         }
         return st;
@@ -59,7 +60,18 @@ final class Grid {
     private static String nearest(double lat, double lon, String power, int radius, boolean major) throws Exception {
         String q = String.format(Locale.US, "[out:json][timeout:25];(node[\"power\"=\"%1$s\"](around:%2$d,%3$.4f,%4$.4f);"
                 + "way[\"power\"=\"%1$s\"](around:%2$d,%3$.4f,%4$.4f););out center tags 80;", power, radius, lat, lon);
-        JSONArray els = new JSONObject(Net.get(OVERPASS + URLEncoder.encode(q, "UTF-8"))).getJSONArray("elements");
+        String body = null;
+        Exception last = null;
+        for (String base : OVERPASS) {
+            try {
+                body = Net.get(base + URLEncoder.encode(q, "UTF-8"));
+                break;
+            } catch (Exception ex) {
+                last = ex;
+            }
+        }
+        if (body == null) throw last;
+        JSONArray els = new JSONObject(body).getJSONArray("elements");
         String best = "", fallback = "";
         double bd = 1e9, fd = 1e9;
         for (int i = 0; i < els.length(); i++) {
@@ -91,6 +103,14 @@ final class Grid {
             }
         }
         return best.isEmpty() ? fallback : best;
+    }
+
+    /** Short reason for the status line, e.g. "HTTP 429" or "UnknownHostException". */
+    private static String why(Throwable t) {
+        String m = String.valueOf(t.getMessage());
+        java.util.regex.Matcher x = java.util.regex.Pattern.compile("HTTP \\d+").matcher(m);
+        if (x.find()) return x.group();
+        return t.getClass().getSimpleName();
     }
 
     private static double maxKv(String v) {
