@@ -30,6 +30,7 @@ final class Geo {
         if (key.equals(p.getString("gKey", "")) && now - p.getLong("gT", 0) < 7 * DAY) return "geo cached";
         StringBuilder st = new StringBuilder();
         int ok = 0, bad = 0;
+        boolean osm = true;
         try {
             place(e, lat, lon);
             ok++;
@@ -43,6 +44,7 @@ final class Geo {
         } catch (Throwable t) {
             Log.w(Store.TAG, "geo osm1: " + t);
             bad++;
+            osm = false;
         }
         try {
             osmHeritage(e, lat, lon);
@@ -50,6 +52,7 @@ final class Geo {
         } catch (Throwable t) {
             Log.w(Store.TAG, "geo osm2: " + t);
             bad++;
+            osm = false;
         }
         try {
             String eco = ecoregion(lat, lon);
@@ -82,8 +85,9 @@ final class Geo {
         }
         e.putString("gSea", sea(lat, lon));
         // remember the place only when most of it arrived, so a bad connection retries next time
-        if (ok >= 5) e.putString("gKey", key).putLong("gT", now);
-        st.append("geo ").append(ok).append("/").append(ok + bad);
+        // the map server (Overpass) is the flaky part: when it failed, look again in 3 hours instead of waiting a week
+        if (ok >= 5) e.putString("gKey", key).putLong("gT", osm ? now : now - 7 * DAY + 3 * 3600_000L);
+        st.append("geo ").append(ok).append("/").append(ok + bad).append(osm ? "" : " (map server failed)");
         return st.toString();
     }
 

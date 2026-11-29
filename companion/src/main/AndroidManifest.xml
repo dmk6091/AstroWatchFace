@@ -15,6 +15,7 @@
     <!-- to read the installed face's build number -->
     <queries>
         <package android:name="com.dmk.astrowatchface" />
+        <package android:name="com.dmk.astrotrail" />
     </queries>
 
     <application
