@@ -132,6 +132,7 @@ public class WatchLink extends WearableListenerService {
             PutDataMapRequest r = PutDataMapRequest.create(Link.STATUS);
             r.getDataMap().putLong(Link.K_APP, Installer.installed(c, c.getPackageName()));
             r.getDataMap().putLong(Link.K_FACE, Installer.installed(c, Installer.FACE_PKG));
+            r.getDataMap().putLong(Link.K_TRAIL, Installer.installed(c, Installer.TRAIL_PKG));
             r.getDataMap().putString(Link.K_STATUS, p.getString("status", "not refreshed yet"));
             r.getDataMap().putString(Link.K_UPD, p.getString("updStatus", ""));
             r.getDataMap().putInt(Link.K_TIDE, p.getInt(Link.K_TIDE, -1));

@@ -835,7 +835,8 @@ public class MainActivity extends Activity {
         ui.gap(col, 6);
         if (w != null) {
             long app = w.getLong(Link.K_APP), face = w.getLong(Link.K_FACE);
-            ui.text(col, "Astro " + app + "  ·  Terra face " + (face < 0 ? "not installed" : String.valueOf(face)), 14, Ui.SOFT, ui.med);
+            ui.text(col, "Astro " + app + "  ·  Terra face " + (face < 0 ? "not installed" : String.valueOf(face))
+                    + "  ·  Trail " + (w.getLong(Link.K_TRAIL, -1) < 0 ? "not installed" : String.valueOf(w.getLong(Link.K_TRAIL, -1))), 14, Ui.SOFT, ui.med);
             ui.gap(col, 4);
             ui.text(col, "refreshed " + hm(w.getLong(Link.K_REFRESHED)) + " · status " + hm(w.getLong(Link.K_TIME)), 13, Ui.DIM, ui.med);
         } else {
@@ -919,6 +920,10 @@ public class MainActivity extends Activity {
         ui.gap(content, 4);
         ui.button(content, "Refresh watch data now", 0xFF20314F, Ui.WHITE, () -> sendAsync(Link.REFRESH, "", "Asked the watch to refresh"));
         long watchBuild = w == null ? -1 : Math.min(w.getLong(Link.K_APP), w.getLong(Link.K_FACE) < 0 ? Long.MAX_VALUE : w.getLong(Link.K_FACE));
+        if (w != null) {
+            long tr = w.getLong(Link.K_TRAIL, -1);
+            watchBuild = tr < 0 ? 0 : Math.min(watchBuild, tr);   // the Trail face counts too
+        }
         boolean newer = latest > 0 && watchBuild >= 0 && latest > watchBuild;
         String label = newer ? "Update watch to build " + latest : latest > 0 && w != null ? "Watch is up to date (build " + latest + ")" : "Update watch";
         ui.button(content, label, newer ? Ui.BLUE : 0xFF20314F, Ui.WHITE,
