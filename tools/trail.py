@@ -76,8 +76,10 @@ def T(x, y, template, params=(), size=20, color='#FFFFFF', font='barlow_sc_semib
       launch=None, sample=None, pre=''):
     if not params:
         params, template = ['"%s"' % template], '%s'
+    bumped = size <= 12
+    size = 13 if bumped else size
     h = size * 1.4
-    w = width or size * 6
+    w = (width or size * 6) * (1.15 if bumped else 1)
     bx = x - w / 2 if align == 'CENTER' else (x if align == 'START' else x - w)
     if sample is not None:
         PREVIEW.append((x, y, template.replace('%%', '%').replace('%s', '{}').format(*sample) if isinstance(sample, (list, tuple)) else template.replace('%%', '%').replace('%s', sample), size, color, font, align))
@@ -167,10 +169,9 @@ data = [
     F('sset', 402, 236, 13, '#FF966E', sample='17:56', width=44),
     F('tgeo', 225, 238, 12, GOLD, width=262, font='barlow_medium', sample='BASALT \u00b7 SLOPE 6\u00b0 \u00b7 SOIL WET 38% \u00b7 LANDSLIDE LOW'),
     F('twind', 114, 262, 12, WHITE, align='START', width=64, font='barlow_medium', sample='WIND 12 NW'),
-    F('tgust', 114, 276, 12, WHITE, align='START', width=64, font='barlow_medium', sample='GUST 24'),
-    F('tcloud', 114, 290, 12, WHITE, align='START', width=64, font='barlow_medium', sample='CLOUD 18%'),
+    F('tgust', 114, 277, 12, WHITE, align='START', width=64, font='barlow_medium', sample='GUST 24'),
+    F('tcloud', 114, 292, 12, WHITE, align='START', width=64, font='barlow_medium', sample='CLOUD 18%'),
     F('tdist', 186, 262, 12, WHITE, align='START', width=56, font='barlow_medium', sample='PUNE \u00b7 MH'),
-    F('triver', 248, 262, 12, BLUE, align='START', width=70, font='barlow_medium', sample='RIVER PAVANA'),
     R('rb', 392, 262, 12, VIOLET, 'END', 80, 14, 'NOON 12:25'),
     R('ra', 225, 303, 12, BLUE, 'CENTER', 100, 14, 'RIVER 1.2 km'),
     F('dew', 60, 303, 12, SOFT, align='START', width=100, font='barlow_medium', template='%s', sample='DEW 19\u00b0'),
@@ -178,13 +179,13 @@ data = [
     F('thead', 225, 285, 13, '#FFFFFF', font='barlow_semibold', width=40, sample='40\u00b0'),
     F('thlab', 225, 328, 12, '#BED7E1', width=160, sample='FACING NE \u00b7 12:08'),
     F('alt', 352, 289, 19, '#FFFFFF', align='START', width=80, font='barlow_semibold', template='%s m', sample='740'),
-    F('tsun', 304, 312, 12, '#FFD666', align='START', width=100, font='barlow_medium', sample='SUN 187\u00b0 S'),
-    F('tmoon', 304, 328, 12, '#C8BEFF', align='START', width=100, font='barlow_medium', sample='MOON 98\u00b0 E \u00b7 73%'),
-    F('tpres', 304, 341, 12, '#C8D2E1', align='START', width=100, font='barlow_medium', sample='1017 hPa'),
+    F('tsun', 304, 309, 12, '#FFD666', align='START', width=100, font='barlow_medium', sample='SUN 187\u00b0 S'),
+    F('tmoon', 304, 324, 12, '#C8BEFF', align='START', width=100, font='barlow_medium', sample='MOON 98\u00b0 E \u00b7 73%'),
+    F('tpres', 304, 339, 12, '#C8D2E1', align='START', width=100, font='barlow_medium', sample='1017 hPa'),
     R('rc', 386, 354, 10, '#82DC8C', 'END', 110, 16, 'W GHATS FOREST'),
-    F('tl1', 225, 366, 14, '#FFFFFF', width=300, font='barlow_semibold', sample='SINHAGAD FORT 9 km NW \u00b7 1,312 m'),
-    F('tl2', 225, 382, 13, '#78E68C', width=280, font='barlow_medium', sample='STORM LOW \u00b7 RAIN 24h 0 mm'),
-    F('tl3', 225, 397, 12, '#AAE196', width=260, font='barlow_medium', sample='Teak \u00b7 Karvy \u00b7 Jamun \u00b7 Lantana'),
+    F('tl1', 225, 369, 14, '#FFFFFF', width=300, font='barlow_semibold', sample='SINHAGAD FORT 9 km NW \u00b7 1,312 m'),
+    F('tl2', 225, 384, 13, '#78E68C', width=280, font='barlow_medium', sample='STORM LOW \u00b7 RAIN 24h 0 mm'),
+    F('tl3', 225, 398, 12, '#AAE196', width=260, font='barlow_medium', sample='Teak \u00b7 Karvy \u00b7 Jamun \u00b7 Lantana'),
     F('tfoot', 225, 412, 12, '#96C8DC', width=120, font='barlow_medium', sample='SUN OVER 21\u00b0S'),
 ]
 

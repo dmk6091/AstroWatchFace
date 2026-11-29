@@ -285,7 +285,8 @@ final class Trail {
             String r = rv[0].toUpperCase(Locale.US).replaceAll("^RIVER |^RIVER$| RIVER$| NADI$| NALA$", "").trim();
             v.put("triver", "RIVER " + (r.length() > 10 ? r.substring(0, 10) : r));
             double km = Double.parseDouble(rv[1]);
-            a.add("RIVER " + (km < 10 ? String.format(Locale.US, "%.1f", km) : String.valueOf(Math.round(km))) + " km");
+            String kms = (km < 10 ? String.format(Locale.US, "%.1f", km) : String.valueOf(Math.round(km))) + " km";
+            a.add((r.length() > 9 ? r.substring(0, 9) : r) + " " + kms);
         }
         String[] pk = split(p.getString("gPeak", ""));
         if (pk.length >= 3) a.add("PEAK " + String.format(Locale.US, "%,d", Long.parseLong(pk[1])) + " m");
@@ -307,7 +308,7 @@ final class Trail {
                 try {
                     int sec = Integer.parseInt(w[1].replaceAll("[^0-9]", ""));
                     String sg = w[1].startsWith("+") ? "+" : "\u2212";
-                    v.put("tdl2", sg + (sec >= 60 ? sec / 60 + "m" + String.format(Locale.US, "%02d", sec % 60) + "s" : sec + "s") + "/day");
+                    v.put("tdl2", sg + (sec >= 60 ? sec / 60 + "m" + String.format(Locale.US, "%02d", sec % 60) + "s" : sec + "s") + "/d");
                 } catch (Exception ignored) {
                 }
             }
@@ -319,7 +320,7 @@ final class Trail {
         String[] he = split(p.getString("gHer", ""));
         if (he.length == 3) c.add(("C".equals(he[2]) ? "CAVES " : "HERITAGE ") + he[1] + " km");
         String[] sa = split(p.getString("gSan", ""));
-        if (sa.length == 2) c.add("SANCTUARY " + sa[1] + " km");
+        if (sa.length == 2) c.add("SANCT. " + sa[1] + " km");
         v.put("rc", rot(c, 16, 'R'));
         v.put("tclim", p.getString("gClim", ""));
 
@@ -330,10 +331,10 @@ final class Trail {
         if (!rock.isEmpty()) g.append(rock.length() > 12 ? rock.substring(0, 12).trim() : rock);
         if (!Double.isNaN(slope)) g.append(g.length() > 0 ? " · " : "").append("SLOPE ").append(Math.round(slope)).append("°");
         double wet = Double.isNaN(soil) ? Double.NaN : Math.min(100, soil / 0.45 * 100);
-        if (!Double.isNaN(wet)) g.append(g.length() > 0 ? " · " : "").append("SOIL WET ").append(Math.round(wet)).append("%");
+        if (!Double.isNaN(wet)) g.append(g.length() > 0 ? " · " : "").append("SOIL ").append(Math.round(wet)).append("%");
         if (!Double.isNaN(wet) && !Double.isNaN(slope)) {
             double risk = rain / 50 + wet / 100 + (Double.isNaN(slope) ? 0 : slope / 25);
-            g.append(" · LANDSLIDE ").append(risk < 0.9 ? "LOW" : risk < 1.5 ? "MED" : "HIGH");
+            g.append(" · SLIDE ").append(risk < 0.9 ? "LOW" : risk < 1.5 ? "MED" : "HIGH");
         }
         v.put("tgeo", g.toString());
 
