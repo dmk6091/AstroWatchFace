@@ -42,10 +42,16 @@ final class Trail {
         } else st = "trail cached";
         try {
             String url = String.format(Locale.US, "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f"
-                    + "&current=wind_gusts_10m&hourly=precipitation,cape,lifted_index&past_hours=24&forecast_hours=6"
+                    + "&current=wind_gusts_10m,wind_speed_10m,wind_direction_10m,cloud_cover,visibility"
+                    + "&hourly=precipitation,cape,lifted_index,soil_moisture_0_to_7cm,precipitation_probability&past_hours=24&forecast_hours=13"
                     + "&timeformat=unixtime", lat, lon);
             JSONObject j = new JSONObject(Net.get(url));
-            Store.putD(e, "trGust", j.getJSONObject("current").optDouble("wind_gusts_10m", Double.NaN));
+            JSONObject cu = j.getJSONObject("current");
+            Store.putD(e, "trGust", cu.optDouble("wind_gusts_10m", Double.NaN));
+            Store.putD(e, "trWind", cu.optDouble("wind_speed_10m", Double.NaN));
+            Store.putD(e, "trWdir", cu.optDouble("wind_direction_10m", Double.NaN));
+            Store.putD(e, "trCloud", cu.optDouble("cloud_cover", Double.NaN));
+            Store.putD(e, "trVis", cu.optDouble("visibility", Double.NaN));
             JSONObject h = j.getJSONObject("hourly");
             JSONArray tt = h.getJSONArray("time"), pr = h.getJSONArray("precipitation"), cp = h.getJSONArray("cape"),
                     li = h.getJSONArray("lifted_index");
@@ -58,6 +64,20 @@ final class Trail {
                     if (!li.isNull(i)) lif = Math.min(lif, li.getDouble(i));
                 }
             }
+            // rain chance for the next 12 hours (rain ticks on the bezel) and the soil wetness now
+            JSONArray pb = h.getJSONArray("precipitation_probability"), sm = h.getJSONArray("soil_moisture_0_to_7cm");
+            StringBuilder ticks = new StringBuilder();
+            double soil = Double.NaN;
+            int k = 0;
+            for (int i = 0; i < tt.length() && k < 12; i++) {
+                long t = tt.getLong(i) * 1000;
+                if (t < now - 3600_000L + 1) continue;
+                if (Double.isNaN(soil) && !sm.isNull(i)) soil = sm.getDouble(i);
+                ticks.append(k > 0 ? "," : "").append(pb.isNull(i) ? 0 : Math.round(pb.getDouble(i)));
+                k++;
+            }
+            e.putString("trTicks", ticks.toString());
+            Store.putD(e, "trSoil", soil);
             Store.putD(e, "trRain", rain);
             Store.putD(e, "trCape", cape);
             Store.putD(e, "trLi", lif);
@@ -177,7 +197,7 @@ final class Trail {
         if (!Double.isNaN(aqi)) m.append(m.length() > 0 ? " · " : "").append("AQI ").append(Math.round(aqi));
         v.put("tl4", m.toString());
         double gust = Store.d(p, "trGust", Double.NaN);
-        v.put("tgust", Double.isNaN(gust) ? "" : "GUST " + Math.round(gust) + " km/h");
+        v.put("tgust", Double.isNaN(gust) ? "" : "GUST " + Math.round(gust));
         if (loc) {
             double sa = Astro.sunAzimuth(now, lat, lon), ma = Astro.moonAzimuth(now, lat, lon);
             v.put("tsun", "SUN " + Math.round(sa) % 360 + "° " + Astro.dir8(sa));
@@ -188,5 +208,145 @@ final class Trail {
             v.put("thlab", "FACING " + Astro.dir8(head) + " · " + new SimpleDateFormat("HH:mm", Locale.US).format(new Date(now)));
         }
         v.put("theat", heat(Store.d(p, "temp", Double.NaN), Store.d(p, "hum", Double.NaN)));
+        place(p, v, now, lat, lon);
+    }
+
+    // ------------------------------------------------------------ the place facts (Geo) laid out for the face
+
+    private static String pad(String s, int w, char mode) {
+        if (s.length() > w) s = s.substring(0, w);
+        int gap = w - s.length();
+        StringBuilder b = new StringBuilder();
+        int left = mode == 'R' ? gap : mode == 'C' ? gap / 2 : 0;
+        for (int i = 0; i < left; i++) b.append(' ');
+        b.append(s);
+        while (b.length() < w) b.append(' ');
+        return b.toString();
+    }
+
+    /** Three slots of width w, one shown at a time by the watch (every 8 s); empty ones repeat the others. */
+    private static String rot(java.util.List<String> items, int w, char mode) {
+        if (items.isEmpty()) return "";
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < 3; i++) b.append(pad(items.get(i % items.size()), w, mode));
+        return b.toString();
+    }
+
+    private static String[] split(String s) {
+        return s.isEmpty() ? new String[0] : s.split("\\|", -1);
+    }
+
+    private static String hm(long ms) {
+        return new SimpleDateFormat("HH:mm", Locale.US).format(new Date(ms));
+    }
+
+    private static long clock(String hhmm, long now) {
+        try {
+            String[] a = hhmm.split(":");
+            java.util.Calendar c = java.util.Calendar.getInstance();
+            c.setTimeInMillis(now);
+            c.set(java.util.Calendar.HOUR_OF_DAY, Integer.parseInt(a[0]));
+            c.set(java.util.Calendar.MINUTE, Integer.parseInt(a[1]));
+            c.set(java.util.Calendar.SECOND, 0);
+            return c.getTimeInMillis();
+        } catch (Exception e) {
+            return -1;
+        }
+    }
+
+    static String ecoShort(String eco) {
+        String s = eco.toUpperCase(Locale.US).replace("NORTHERN", "N").replace("SOUTHERN", "S").replace("WESTERN", "W")
+                .replace("EASTERN", "E").replace("CENTRAL", "C").replace("MOIST DECIDUOUS FORESTS", "FOREST")
+                .replace("DRY DECIDUOUS FORESTS", "DRY FOREST").replace("FORESTS", "FOREST").replace("SAVANNAS", "SAVANNA");
+        if (s.length() > 16) {
+            int cut = s.lastIndexOf(' ', 16);
+            s = cut > 5 ? s.substring(0, cut) : s.substring(0, 16);
+        }
+        return s;
+    }
+
+    private static void place(SharedPreferences p, Map<String, String> v, long now, double lat, double lon) {
+        // top strip: place and coordinates
+        String name = p.getString("gPlace", "").toUpperCase(Locale.US);
+        if (name.length() > 12) name = name.substring(0, 12).trim();
+        String co = String.format(Locale.US, "%.2f°%s %.2f°%s", Math.abs(lat), lat >= 0 ? "N" : "S", Math.abs(lon), lon >= 0 ? "E" : "W");
+        v.put("tloc", name.isEmpty() ? co : name + " · " + co);
+        String[] d = split(p.getString("gDist", ""));
+        if (d.length == 2) {
+            String dn = d[0].toUpperCase(Locale.US);
+            if (dn.length() > 11) dn = dn.substring(0, 11).trim();
+            v.put("tdist", dn.isEmpty() ? d[1] : dn + " · " + d[1]);
+        }
+        String[] rv = split(p.getString("gRiver", ""));
+        java.util.List<String> a = new java.util.ArrayList<>(), b = new java.util.ArrayList<>(), c = new java.util.ArrayList<>();
+        if (rv.length == 2) {
+            String r = rv[0].toUpperCase(Locale.US).replaceAll("^RIVER |^RIVER$| RIVER$| NADI$| NALA$", "").trim();
+            v.put("triver", "RIVER " + (r.length() > 10 ? r.substring(0, 10) : r));
+            double km = Double.parseDouble(rv[1]);
+            a.add("RIVER " + (km < 10 ? String.format(Locale.US, "%.1f", km) : String.valueOf(Math.round(km))) + " km");
+        }
+        String[] pk = split(p.getString("gPeak", ""));
+        if (pk.length >= 3) a.add("PEAK " + String.format(Locale.US, "%,d", Long.parseLong(pk[1])) + " m");
+        String[] sea = split(p.getString("gSea", ""));
+        if (sea.length == 2) a.add("SEA " + sea[0] + " km " + Astro.dir8(Double.parseDouble(sea[1])));
+        v.put("ra", rot(a, 14, 'C'));
+
+        // noon, golden hour and day length from the sunrise and sunset already on the face
+        long sr = clock(v.get("srise") == null ? "" : v.get("srise"), now), ss = clock(v.get("sset") == null ? "" : v.get("sset"), now);
+        if (sr > 0 && ss > sr) {
+            b.add("NOON " + hm((sr + ss) / 2));
+            b.add("GOLDEN " + hm(ss - 46 * 60_000L));
+        }
+        String dl = v.get("dlen");
+        if (dl != null && dl.contains("m")) {
+            String[] w = dl.split(" ");
+            v.put("tdl1", "DAY " + w[0].replace("m", ""));
+            if (w.length > 1) {
+                try {
+                    int sec = Integer.parseInt(w[1].replaceAll("[^0-9]", ""));
+                    String sg = w[1].startsWith("+") ? "+" : "\u2212";
+                    v.put("tdl2", sg + (sec >= 60 ? sec / 60 + "m" + String.format(Locale.US, "%02d", sec % 60) + "s" : sec + "s") + "/day");
+                } catch (Exception ignored) {
+                }
+            }
+            b.add("DAY " + w[0]);
+        }
+        v.put("rb", rot(b, 14, 'R'));
+        String eco = p.getString("gEco", "");
+        if (!eco.isEmpty()) c.add(ecoShort(eco));
+        String[] he = split(p.getString("gHer", ""));
+        if (he.length == 3) c.add(("C".equals(he[2]) ? "CAVES " : "HERITAGE ") + he[1] + " km");
+        String[] sa = split(p.getString("gSan", ""));
+        if (sa.length == 2) c.add("SANCTUARY " + sa[1] + " km");
+        v.put("rc", rot(c, 16, 'R'));
+        v.put("tclim", p.getString("gClim", ""));
+
+        // geology line: rock, slope, soil wetness, landslide risk
+        double slope = Store.d(p, "gSlope", Double.NaN), soil = Store.d(p, "trSoil", Double.NaN), rain = Store.d(p, "trRain", 0);
+        StringBuilder g = new StringBuilder();
+        String rock = p.getString("gRock", "").toUpperCase(Locale.US);
+        if (!rock.isEmpty()) g.append(rock.length() > 12 ? rock.substring(0, 12).trim() : rock);
+        if (!Double.isNaN(slope)) g.append(g.length() > 0 ? " · " : "").append("SLOPE ").append(Math.round(slope)).append("°");
+        double wet = Double.isNaN(soil) ? Double.NaN : Math.min(100, soil / 0.45 * 100);
+        if (!Double.isNaN(wet)) g.append(g.length() > 0 ? " · " : "").append("SOIL WET ").append(Math.round(wet)).append("%");
+        if (!Double.isNaN(wet) && !Double.isNaN(slope)) {
+            double risk = rain / 50 + wet / 100 + (Double.isNaN(slope) ? 0 : slope / 25);
+            g.append(" · LANDSLIDE ").append(risk < 0.9 ? "LOW" : risk < 1.5 ? "MED" : "HIGH");
+        }
+        v.put("tgeo", g.toString());
+
+        double dec = Math.toDegrees(Astro.subsolar(now)[0]);
+        v.put("tfoot", "SUN OVER " + Math.round(Math.abs(dec)) + "°" + (dec >= 0 ? "N" : "S"));
+
+        double ws = Store.d(p, "trWind", Double.NaN), wd = Store.d(p, "trWdir", Double.NaN), cl = Store.d(p, "trCloud", Double.NaN),
+                vis = Store.d(p, "trVis", Double.NaN);
+        if (!Double.isNaN(ws)) v.put("twind", "WIND " + Math.round(ws) + (Double.isNaN(wd) ? "" : " " + Astro.dir8(wd)));
+        if (!Double.isNaN(cl)) v.put("tcloud", "CLOUD " + Math.round(cl) + "%");
+        if (!Double.isNaN(vis)) v.put("tvis", "VIS " + (vis >= 10_000 ? Math.round(vis / 1000.0) : String.format(Locale.US, "%.1f", vis / 1000.0)) + " km");
+        String hum = v.get("hum");
+        if (hum != null) v.put("thum", "HUM " + hum);
+        String mr = v.get("mrise"), ms = v.get("mset");
+        if (mr != null) v.put("tmr", "MR " + mr);
+        if (ms != null) v.put("tms", "MS " + ms);
     }
 }

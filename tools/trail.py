@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Trail watch face generator: a trekking / geography face (topographic background, big 24 h clock, heart rate
-zones from the watch, compass to the nearest fort, storm risk, flora). Reads the companion's field layout from
+"""Trail watch face generator: a trekking / geography face (topographic background, big 24 h clock, steps ring,
+rotating place facts, terrain and sky backdrop drawn by the companion). Reads the companion's field layout from
 tools/fields.json (written by terra.py) and writes watchface2's art, fonts and watchface.xml.
 usage: trail.py <watchface2/src/main> <dir with Barlow ttf files>"""
 import json, math, os, shutil, sys
@@ -51,7 +51,6 @@ def background():
         d.line(pts, fill=(28, 56, 60) if k % 4 else (38, 72, 76), width=SS)
     for (x0, y0, x1, y1) in ((88, 192, 362, 218), (88, 224, 362, 250)):
         d.rounded_rectangle((x0 * SS, y0 * SS, x1 * SS, y1 * SS), radius=11 * SS, fill=(10, 24, 30), outline=(40, 78, 84), width=SS)
-    heart(d, 116, 205, 16, (235, 80, 95))
     d.polygon([(322 * SS, 300 * SS), (334 * SS, 278 * SS), (346 * SS, 300 * SS)], fill=(190, 200, 215))
     m = Image.new('L', g.size, 0)
     ImageDraw.Draw(m).ellipse((2 * SS, 2 * SS, W * SS - 2 * SS, W * SS - 2 * SS), fill=255)
@@ -60,23 +59,9 @@ def background():
     return out.resize((W, W), Image.LANCZOS)
 
 
-def heart(d, x, y, s, col):
-    r = s / 4
-    d.ellipse(((x - 2 * r) * SS, (y - r * 1.6) * SS, x * SS, (y + r * 0.4) * SS), fill=col)
-    d.ellipse((x * SS, (y - r * 1.6) * SS, (x + 2 * r) * SS, (y + r * 0.4) * SS), fill=col)
-    d.polygon([((x - 2 * r + 0.15) * SS, (y - 0.1 * r) * SS), ((x + 2 * r - 0.15) * SS, (y - 0.1 * r) * SS), (x * SS, (y + 2.4 * r) * SS)], fill=col)
-
-
-def heart_png(col, alpha=255):
-    im = Image.new('RGBA', (40 * SS, 40 * SS), (0, 0, 0, 0))
-    heart(ImageDraw.Draw(im), 20, 14, 28, col + (alpha,))
-    return im.resize((40, 40), Image.LANCZOS)
-
-
 ART = os.path.join(RES, 'drawable-nodpi')
 bg = background()
 bg.save(os.path.join(ART, 'bg.png'))
-heart_png((235, 80, 95)).save(os.path.join(ART, 'heart_amb.png'))
 
 # ---------------------------------------------------------------- xml
 SAMPLE = {}
@@ -95,7 +80,7 @@ def T(x, y, template, params=(), size=20, color='#FFFFFF', font='barlow_sc_semib
     w = width or size * 6
     bx = x - w / 2 if align == 'CENTER' else (x if align == 'START' else x - w)
     if sample is not None:
-        PREVIEW.append((x, y, template.replace('%s', '{}').format(*sample) if isinstance(sample, (list, tuple)) else template.replace('%s', sample), size, color, font, align))
+        PREVIEW.append((x, y, template.replace('%%', '%').replace('%s', '{}').format(*sample) if isinstance(sample, (list, tuple)) else template.replace('%%', '%').replace('%s', sample), size, color, font, align))
     ps = ''.join('<Parameter expression=%s/>' % q(p) for p in params)
     return ('<PartText x="%d" y="%d" width="%d" height="%d">%s<Text align="%s"><Font family="%s" size="%.1f" '
             'color="%s"><Template><![CDATA[%s]]>%s</Template></Font></Text></PartText>') % (
@@ -117,44 +102,79 @@ def nest(src, values, start):
 
 DOW = nest('DAY_OF_WEEK', ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'], 1)
 MON = nest('MONTH', ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'], 1)
-# heart rate zones for age 27: max 220 - 27 = 193; zone edges at 60 / 70 / 80 / 90 %
-HR = '[HEART_RATE] > 0 ? [HEART_RATE] : "--"'
-ZONE = ('[HEART_RATE] <= 0 ? "" : ([HEART_RATE] < 116 ? "ZONE 1" : ([HEART_RATE] < 135 ? "ZONE 2" : '
-        '([HEART_RATE] < 154 ? "ZONE 3" : ([HEART_RATE] < 174 ? "ZONE 4" : "ZONE 5"))))')
 WXA = '[WEATHER.IS_AVAILABLE]'
 TEMP = '%s ? round([WEATHER.TEMPERATURE]) : "--"' % WXA
 RAIN = '%s ? round([WEATHER.CHANCE_OF_PRECIPITATION]) : "--"' % WXA
 UV = '%s ? round([WEATHER.UV_INDEX]) : "--"' % WXA
 
 ICE, GREEN, SOFT = '#96CDEB', '#78DC82', '#8C96A5'
+STEPS_PCT = '([STEP_COUNT] >= 10000 ? 100 : round([STEP_COUNT] / 100))'
+STEPS_END = '([STEP_COUNT] >= 10000 ? 360 : 360 * [STEP_COUNT] / 10000)'
+
+
+def ring(end, color, thick, expr=None):
+    tr = '<Transform target="endAngle" value=%s/>' % q(expr) if expr else ''
+    return ('<PartDraw x="0" y="0" width="450" height="450"><Arc centerX="225" centerY="225" width="438" height="438" '
+            'startAngle="0" endAngle="%d"><Stroke color="%s" thickness="%d" cap="ROUND"/>%s</Arc></PartDraw>') % (end, color, thick, tr)
+
+
+ICE, GREEN, SOFT = '#96CDEB', '#78DC82', '#8C96A5'
 active = [
-    T(225, 46, '%s%s', ['[BATTERY_PERCENT]', '"%"'], size=11, color=GREEN, font='barlow_medium', width=60, launch='BATTERY_STATUS', sample=['98', '%']),
-    T(225, 62, '%s  %s %s', [DOW, '[DAY]', MON], size=20, color=ICE, font='barlow_semibold', width=220, launch='CALENDAR', sample=['SUN', '29', 'NOV']),
+    ring(360, '#283C42', 6),
+    ring(360, GREEN, 6, STEPS_END),
+    T(225, 48, '%s%s', ['[BATTERY_PERCENT]', '"%"'], size=11, color=GREEN, font='barlow_medium', width=60, launch='BATTERY_STATUS', sample=['98', '%']),
+    T(225, 63, '%s  %s %s', [DOW, '[DAY]', MON], size=20, color=ICE, font='barlow_semibold', width=220, launch='CALENDAR', sample=['SUN', '29', 'NOV']),
     ('<DigitalClock x="115" y="85" width="220" height="87"><TimeText x="0" y="0" width="220" height="87" format="hh:mm" '
      'hourFormat="24" align="CENTER"><Font family="barlow_semibold" size="72" color="#FFFFFF"/></TimeText></DigitalClock>'),
-    T(128, 204, '%s', [HR], size=18, color='#FFFFFF', font='barlow_semibold', align='START', width=40, sample=['96']),
-    T(152, 205, '%s', [ZONE], size=11, color='#FFA0AA', font='barlow_medium', align='START', width=60, sample=['ZONE 2']),
-    T(208, 204, 'UV %s', [UV], size=15, color='#FF8888', font='barlow_semibold', align='START', width=60, sample=['6']),
-    T(290, 204, '%s steps', ['[STEP_COUNT]'], size=15, color='#FFFFFF', font='barlow_semibold', align='START', width=100, sample=['8420']),
-    T(56, 278, '%s°', [TEMP], size=38, color='#FFFFFF', font='barlow_semibold', align='START', width=90, sample=['29']),
+    T(225, 206, 'UV %s   \u00b7   %s steps   \u00b7   %s%%', [UV, '[STEP_COUNT]', STEPS_PCT], size=15, color='#FFFFFF',
+      font='barlow_semibold', width=262, sample=['6', '8420', '84']),
+    T(56, 278, '%s\u00b0', [TEMP], size=38, color='#FFFFFF', font='barlow_semibold', align='START', width=90, sample=['29']),
     T(60, 320, 'RAIN %s%%', [RAIN], size=12, color='#78BEFF', font='barlow_medium', align='START', width=100, sample=['0']),
 ]
+GOLD, VIOLET, BLUE, MINT, WHITE = '#EBB450', '#BEA0F0', '#78B4FF', '#96C8A0', '#F0F0F0'
+
+
+def R(name, x, y, size, color, align, width, slotw, sample):
+    """One of three items packed side by side in a field; the watch shows a new one every 8 seconds."""
+    w, o = FIELDS[name]
+    i = 'floor(([SECOND] %% 24) / 8)'
+    expr = 'subText([COMPLICATION.TEXT], %d + %d * %s, %d + %d * (%s + 1))' % (o, slotw, i, o, slotw, i)
+    return T(x, y, '%s', [expr], size=size, color=color, font='barlow_medium', align=align, width=width, sample=[sample])
+
+
 data = [
+    F('tloc', 225, 35, 11, '#C8D7E1', width=190, font='barlow_medium', sample='RAVET \u00b7 18.65\u00b0N 73.74\u00b0E'),
+    F('tdl1', 78, 108, 12, GOLD, align='START', width=70, font='barlow_medium', sample='DAY 11h07'),
+    F('tdl2', 78, 122, 12, MINT, align='START', width=70, font='barlow_medium', sample='+1m12s/day'),
+    F('thum', 78, 136, 12, BLUE, align='START', width=70, font='barlow_medium', sample='HUM 61%'),
+    F('tmr', 372, 108, 12, VIOLET, align='END', width=70, font='barlow_medium', sample='MR 21:14'),
+    F('tms', 372, 122, 12, VIOLET, align='END', width=70, font='barlow_medium', sample='MS 09:02'),
+    F('tvis', 372, 136, 12, WHITE, align='END', width=70, font='barlow_medium', sample='VIS 9 km'),
+    F('tl4', 372, 150, 12, MINT, align='END', width=110, font='barlow_medium', sample='Kp 2 \u00b7 AQI 126'),
     F('cdn', 225, 176, 14, '#FFB86B', width=220, font='barlow_medium', sample='SUNSET IN 5h 49m'),
     F('srise', 48, 236, 13, '#FFBE78', sample='06:49', width=44),
     F('sset', 402, 236, 13, '#FF966E', sample='17:56', width=44),
-    F('theat', 350, 237, 13, '#FFC85A', align='END', width=110, sample='HEAT: CAUTION'),
-    F('dew', 60, 303, 12, SOFT, align='START', width=100, font='barlow_medium', template='%s', sample='DEW 19°'),
-    F('thead', 225, 286, 13, '#FFFFFF', font='barlow_semibold', width=40, sample='40°'),
-    F('thlab', 225, 328, 12, '#BED7E1', width=160, sample='FACING NE · 12:08'),
+    F('tgeo', 225, 238, 12, GOLD, width=262, font='barlow_medium', sample='BASALT \u00b7 SLOPE 6\u00b0 \u00b7 SOIL WET 38% \u00b7 LANDSLIDE LOW'),
+    F('twind', 114, 262, 12, WHITE, align='START', width=64, font='barlow_medium', sample='WIND 12 NW'),
+    F('tgust', 114, 276, 12, WHITE, align='START', width=64, font='barlow_medium', sample='GUST 24'),
+    F('tcloud', 114, 290, 12, WHITE, align='START', width=64, font='barlow_medium', sample='CLOUD 18%'),
+    F('tdist', 186, 262, 12, WHITE, align='START', width=56, font='barlow_medium', sample='PUNE \u00b7 MH'),
+    F('triver', 248, 262, 12, BLUE, align='START', width=70, font='barlow_medium', sample='RIVER PAVANA'),
+    R('rb', 392, 262, 12, VIOLET, 'END', 80, 14, 'NOON 12:25'),
+    R('ra', 225, 303, 12, BLUE, 'CENTER', 100, 14, 'RIVER 1.2 km'),
+    F('dew', 60, 303, 12, SOFT, align='START', width=100, font='barlow_medium', template='%s', sample='DEW 19\u00b0'),
+    F('tclim', 55, 336, 12, '#F0C878', align='START', width=100, font='barlow_medium', sample='SAVANNA Aw'),
+    F('thead', 225, 285, 13, '#FFFFFF', font='barlow_semibold', width=40, sample='40\u00b0'),
+    F('thlab', 225, 328, 12, '#BED7E1', width=160, sample='FACING NE \u00b7 12:08'),
     F('alt', 352, 289, 19, '#FFFFFF', align='START', width=80, font='barlow_semibold', template='%s m', sample='740'),
-    F('tsun', 316, 312, 12, '#FFD666', align='START', width=100, font='barlow_medium', sample='SUN 187° S'),
-    F('tmoon', 316, 328, 12, '#C8BEFF', align='START', width=120, font='barlow_medium', sample='MOON 98° E · 73%'),
-    F('tpres', 316, 344, 12, '#C8D2E1', align='START', width=100, font='barlow_medium', sample='1017 hPa'),
-    F('tl1', 225, 364, 14, '#FFFFFF', width=300, font='barlow_semibold', sample='SINHAGAD FORT 9 km NW · 1,312 m'),
-    F('tl2', 225, 381, 13, '#78E68C', width=280, font='barlow_medium', sample='STORM LOW · RAIN 24h 0 mm'),
-    F('tl3', 225, 397, 12, '#AAE196', width=260, font='barlow_medium', sample='Teak · Karvy · Jamun · Lantana'),
-    F('tl4', 225, 412, 11, '#8C96A5', width=200, font='barlow_medium', sample='Kp 2 · AQI 126'),
+    F('tsun', 304, 312, 12, '#FFD666', align='START', width=100, font='barlow_medium', sample='SUN 187\u00b0 S'),
+    F('tmoon', 304, 328, 12, '#C8BEFF', align='START', width=100, font='barlow_medium', sample='MOON 98\u00b0 E \u00b7 73%'),
+    F('tpres', 304, 341, 12, '#C8D2E1', align='START', width=100, font='barlow_medium', sample='1017 hPa'),
+    R('rc', 396, 354, 11, '#82DC8C', 'END', 110, 16, 'W GHATS FOREST'),
+    F('tl1', 225, 366, 14, '#FFFFFF', width=300, font='barlow_semibold', sample='SINHAGAD FORT 9 km NW \u00b7 1,312 m'),
+    F('tl2', 225, 382, 13, '#78E68C', width=280, font='barlow_medium', sample='STORM LOW \u00b7 RAIN 24h 0 mm'),
+    F('tl3', 225, 397, 12, '#AAE196', width=260, font='barlow_medium', sample='Teak \u00b7 Karvy \u00b7 Jamun \u00b7 Lantana'),
+    F('tfoot', 225, 412, 12, '#96C8DC', width=120, font='barlow_medium', sample='SUN OVER 21\u00b0S'),
 ]
 
 
@@ -177,9 +197,7 @@ ambient = [
     T(225, 70, '%s  %s %s', [DOW, '[DAY]', MON], size=22, color='#7D8799', font='barlow_semibold', width=220),
     ('<DigitalClock x="115" y="110" width="220" height="110"><TimeText x="0" y="0" width="220" height="110" format="hh:mm" '
      'hourFormat="24" align="CENTER"><Font family="barlow_semibold" size="92" color="#C8CED8"/></TimeText></DigitalClock>'),
-    '<PartImage x="165" y="258" width="40" height="40"><Image resource="heart_amb"/></PartImage>',
-    T(208, 276, '%s', [HR], size=30, color='#C8CDD7', font='barlow_semibold', align='START', width=80),
-    T(225, 330, '%s steps', ['[STEP_COUNT]'], size=20, color='#7D8799', font='barlow_medium', width=200),
+    T(225, 290, '%s steps', ['[STEP_COUNT]'], size=24, color='#7D8799', font='barlow_medium', width=200),
 ]
 
 xml = ('<?xml version="1.0" encoding="UTF-8"?>\n<WatchFace width="450" height="450">\n'
@@ -208,9 +226,9 @@ for x, y, txt, size, color, font, align in PREVIEW:
     anchor = {'CENTER': 'mm', 'START': 'lm', 'END': 'rm'}[align]
     pd.text((x * SS, y * SS), txt, font=pil(font, size), fill=rgb(color), anchor=anchor)
 pd.text((225 * SS, 128 * SS), '12:08', font=pil('barlow_semibold', 72), fill=(255, 255, 255), anchor='mm')
-box = (30 * SS, 30 * SS, 420 * SS, 420 * SS)
-pd.arc(box, 180, 360, fill=(60, 90, 100), width=3 * SS)
-pd.arc(box, 180, 247, fill=(255, 200, 100), width=3 * SS)
+box = (3 * SS, 3 * SS, 447 * SS, 447 * SS)
+pd.arc(box, 0, 360, fill=(40, 60, 66), width=6 * SS)
+pd.arc(box, -90, -90 + 360 * 0.842, fill=(120, 220, 130), width=6 * SS)
 prev = prev.resize((W, W), Image.LANCZOS)
 prev.save(os.path.join(ART, 'preview.png'))
 print('ok')

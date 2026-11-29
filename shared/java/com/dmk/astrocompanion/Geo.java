@@ -1,0 +1,377 @@
+package com.dmk.astrocompanion;
+
+import android.content.SharedPreferences;
+import android.util.Log;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.net.URLEncoder;
+import java.util.Calendar;
+import java.util.Locale;
+
+/**
+ * Place facts for the Trail face: district and state, nearest river, highest peak, distance to the sea, ecoregion,
+ * heritage site, nature reserve, climate type, rock type, slope and a small terrain grid. Everything is looked up
+ * once per place (and again weekly) and kept in the preferences; each piece fails on its own.
+ */
+final class Geo {
+    private static final long DAY = 86_400_000L;
+    /** Terrain grid: N x N elevations over +- SPAN degrees around the place. */
+    static final int N = 10;
+    static final double SPAN = 0.2;
+
+    private Geo() {}
+
+    // ------------------------------------------------------------ download
+
+    static String refresh(SharedPreferences p, SharedPreferences.Editor e, double lat, double lon, long now) {
+        String key = String.format(Locale.US, "%.2f,%.2f", lat, lon);
+        if (key.equals(p.getString("gKey", "")) && now - p.getLong("gT", 0) < 7 * DAY) return "geo cached";
+        StringBuilder st = new StringBuilder();
+        int ok = 0, bad = 0;
+        try {
+            place(e, lat, lon);
+            ok++;
+        } catch (Throwable t) {
+            Log.w(Store.TAG, "geo place: " + t);
+            bad++;
+        }
+        try {
+            osmNature(e, lat, lon);
+            ok++;
+        } catch (Throwable t) {
+            Log.w(Store.TAG, "geo osm1: " + t);
+            bad++;
+        }
+        try {
+            osmHeritage(e, lat, lon);
+            ok++;
+        } catch (Throwable t) {
+            Log.w(Store.TAG, "geo osm2: " + t);
+            bad++;
+        }
+        try {
+            String eco = ecoregion(lat, lon);
+            e.putString("gEco", eco);
+            ok++;
+        } catch (Throwable t) {
+            Log.w(Store.TAG, "geo eco: " + t);
+            bad++;
+        }
+        try {
+            e.putString("gRock", rock(lat, lon));
+            ok++;
+        } catch (Throwable t) {
+            Log.w(Store.TAG, "geo rock: " + t);
+            bad++;
+        }
+        try {
+            e.putString("gClim", climate(lat, lon, now));
+            ok++;
+        } catch (Throwable t) {
+            Log.w(Store.TAG, "geo climate: " + t);
+            bad++;
+        }
+        try {
+            terrain(e, lat, lon);
+            ok++;
+        } catch (Throwable t) {
+            Log.w(Store.TAG, "geo terrain: " + t);
+            bad++;
+        }
+        e.putString("gSea", sea(lat, lon));
+        // remember the place only when most of it arrived, so a bad connection retries next time
+        if (ok >= 5) e.putString("gKey", key).putLong("gT", now);
+        st.append("geo ").append(ok).append("/").append(ok + bad);
+        return st.toString();
+    }
+
+    private static final String[][] STATES = {{"IN-MH", "MH"}, {"IN-GJ", "GJ"}, {"IN-KA", "KA"}, {"IN-GA", "GA"}, {"IN-KL", "KL"},
+            {"IN-TN", "TN"}, {"IN-AP", "AP"}, {"IN-TG", "TG"}, {"IN-OR", "OD"}, {"IN-OD", "OD"}, {"IN-WB", "WB"}, {"IN-MP", "MP"},
+            {"IN-RJ", "RJ"}, {"IN-UP", "UP"}, {"IN-BR", "BR"}, {"IN-JH", "JH"}, {"IN-CT", "CG"}, {"IN-HR", "HR"}, {"IN-PB", "PB"},
+            {"IN-HP", "HP"}, {"IN-UT", "UK"}, {"IN-DL", "DL"}, {"IN-JK", "JK"}, {"IN-LA", "LA"}, {"IN-AS", "AS"}, {"IN-SK", "SK"},
+            {"IN-MN", "MN"}, {"IN-ML", "ML"}, {"IN-MZ", "MZ"}, {"IN-NL", "NL"}, {"IN-TR", "TR"}, {"IN-AR", "AR"}};
+
+    /** Place name, district and state from OpenStreetMap's reverse geocoder. */
+    private static void place(SharedPreferences.Editor e, double lat, double lon) throws Exception {
+        String url = String.format(Locale.US, "https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=%.5f&lon=%.5f"
+                + "&zoom=14&accept-language=en", lat, lon);
+        JSONObject a = new JSONObject(Net.get(url)).getJSONObject("address");
+        String name = first(a, "suburb", "village", "town", "city_district", "neighbourhood", "city", "hamlet");
+        String dist = first(a, "state_district", "county", "city");
+        dist = dist.replaceAll("(?i)\\s+(district|division)$", "");
+        String iso = a.optString("ISO3166-2-lvl4", "");
+        String st = "";
+        for (String[] s : STATES) if (s[0].equals(iso)) st = s[1];
+        if (st.isEmpty()) st = iso.contains("-") ? iso.substring(iso.indexOf('-') + 1) : a.optString("country_code", "").toUpperCase(Locale.US);
+        e.putString("gPlace", name).putString("gDist", dist + "|" + st);
+    }
+
+    private static String first(JSONObject a, String... keys) {
+        for (String k : keys) {
+            String s = a.optString(k, "");
+            if (!s.isEmpty()) return s;
+        }
+        return "";
+    }
+
+    private static double[] center(JSONObject o) {
+        double la = o.optDouble("lat", Double.NaN), lo = o.optDouble("lon", Double.NaN);
+        JSONObject c = o.optJSONObject("center");
+        if (c != null) {
+            la = c.optDouble("lat", la);
+            lo = c.optDouble("lon", lo);
+        }
+        return new double[]{la, lo};
+    }
+
+    private static String nm(JSONObject tg) {
+        return tg.optString("name:en", tg.optString("name", "")).replace('|', ' ');
+    }
+
+    /** Nearest named river and the highest named peak. */
+    private static void osmNature(SharedPreferences.Editor e, double lat, double lon) throws Exception {
+        String q = String.format(Locale.US, "[out:json][timeout:25];("
+                + "way[\"waterway\"~\"^(river|stream)$\"][\"name\"](around:15000,%1$.4f,%2$.4f);"
+                + "node[\"natural\"=\"peak\"][\"name\"][\"ele\"](around:30000,%1$.4f,%2$.4f););out center tags 250;", lat, lon);
+        JSONArray els = new JSONObject(Grid.overpass(q)).getJSONArray("elements");
+        String river = "", peak = "";
+        double rd = 1e9, pe = -1;
+        for (int i = 0; i < els.length(); i++) {
+            JSONObject o = els.getJSONObject(i);
+            JSONObject tg = o.optJSONObject("tags");
+            if (tg == null || nm(tg).isEmpty()) continue;
+            double[] c = center(o);
+            if (Double.isNaN(c[0]) || Double.isNaN(c[1])) continue;
+            if (tg.has("waterway")) {
+                double d = Quakes.km(c[0], c[1], lat, lon);
+                // a river's centre point can be far from its bank: favour the big ones (rivers over streams)
+                if ("stream".equals(tg.optString("waterway"))) d += 3;
+                if (d < rd) {
+                    rd = d;
+                    river = nm(tg) + "|" + String.format(Locale.US, "%.1f", Math.max(0, rd - ("stream".equals(tg.optString("waterway")) ? 3 : 0)));
+                }
+            } else {
+                double ele;
+                try {
+                    ele = Double.parseDouble(tg.optString("ele", "0").replaceAll("[^0-9.]", ""));
+                } catch (Exception ex) {
+                    continue;
+                }
+                if (ele > pe) {
+                    pe = ele;
+                    peak = nm(tg) + "|" + Math.round(ele) + "|" + String.format(Locale.US, "%.0f", Quakes.km(c[0], c[1], lat, lon))
+                            + String.format(Locale.US, "|%.5f|%.5f", c[0], c[1]);
+                }
+            }
+        }
+        e.putString("gRiver", river).putString("gPeak", peak);
+    }
+
+    /** Nearest heritage site (caves, forts, temples) and nearest nature reserve. */
+    private static void osmHeritage(SharedPreferences.Editor e, double lat, double lon) throws Exception {
+        String q = String.format(Locale.US, "[out:json][timeout:30];("
+                + "nwr[\"natural\"=\"cave_entrance\"][\"name\"](around:40000,%1$.4f,%2$.4f);"
+                + "nwr[\"historic\"~\"^(archaeological_site|ruins|monument)$\"][\"name\"](around:30000,%1$.4f,%2$.4f);"
+                + "nwr[\"boundary\"=\"protected_area\"][\"name\"](around:60000,%1$.4f,%2$.4f);"
+                + "nwr[\"leisure\"=\"nature_reserve\"][\"name\"](around:60000,%1$.4f,%2$.4f););out center tags 300;", lat, lon);
+        JSONArray els = new JSONObject(Grid.overpass(q)).getJSONArray("elements");
+        String her = "", san = "";
+        double hd = 1e9, sd = 1e9;
+        for (int i = 0; i < els.length(); i++) {
+            JSONObject o = els.getJSONObject(i);
+            JSONObject tg = o.optJSONObject("tags");
+            if (tg == null || nm(tg).isEmpty()) continue;
+            double[] c = center(o);
+            if (Double.isNaN(c[0]) || Double.isNaN(c[1])) continue;
+            double d = Quakes.km(c[0], c[1], lat, lon);
+            if (tg.has("boundary") || tg.has("leisure")) {
+                if (d < sd) {
+                    sd = d;
+                    san = nm(tg) + "|" + Math.round(d);
+                }
+            } else {
+                // caves first: a cave is worth more than a ruin
+                double dd = "cave_entrance".equals(tg.optString("natural")) ? d : d + 8;
+                if (dd < hd) {
+                    hd = dd;
+                    her = nm(tg) + "|" + Math.round(d) + "|" + ("cave_entrance".equals(tg.optString("natural")) ? "C" : "H");
+                }
+            }
+        }
+        e.putString("gHer", her).putString("gSan", san);
+    }
+
+    /** Ecoregion name (RESOLVE Ecoregions 2017, WWF). */
+    private static String ecoregion(double lat, double lon) throws Exception {
+        String url = String.format(Locale.US, "https://services.arcgis.com/P3ePLMYs2RVChkJx/ArcGIS/rest/services/Resolve_Ecoregions/"
+                + "FeatureServer/0/query?where=1%%3D1&geometry=%.5f,%.5f&geometryType=esriGeometryPoint&inSR=4326"
+                + "&spatialRel=esriSpatialRelIntersects&outFields=ECO_NAME&returnGeometry=false&f=json", lon, lat);
+        JSONArray f = new JSONObject(Net.get(url)).getJSONArray("features");
+        return f.length() == 0 ? "" : f.getJSONObject(0).getJSONObject("attributes").optString("ECO_NAME", "");
+    }
+
+    /** Main rock type at the place (Macrostrat geologic map). */
+    private static String rock(double lat, double lon) throws Exception {
+        String url = String.format(Locale.US, "https://macrostrat.org/api/v2/mobile/map_query?lat=%.5f&lng=%.5f&z=11", lat, lon);
+        JSONObject d = new JSONObject(Net.get(url)).getJSONObject("success").getJSONObject("data");
+        JSONArray m = d.optJSONArray("mapData");
+        if (m == null || m.length() == 0) return "";
+        JSONObject o = m.getJSONObject(0);
+        String s = o.optString("lith", "");
+        if (s.isEmpty()) s = o.optString("name", "");
+        s = s.split("[,;]")[0].trim().toLowerCase(Locale.US);
+        s = s.replaceAll("\\b(and|with|\\bor)\\b.*", "").trim();
+        return s;
+    }
+
+    /** Terrain grid for the contour lines, and the slope right here. */
+    private static void terrain(SharedPreferences.Editor e, double lat, double lon) throws Exception {
+        StringBuilder la = new StringBuilder(), lo = new StringBuilder();
+        for (int r = 0; r < N; r++) {
+            for (int c = 0; c < N; c++) {
+                double y = lat + SPAN - 2 * SPAN * r / (N - 1), x = lon - SPAN + 2 * SPAN * c / (N - 1);
+                if (la.length() > 0) {
+                    la.append(',');
+                    lo.append(',');
+                }
+                la.append(String.format(Locale.US, "%.4f", y));
+                lo.append(String.format(Locale.US, "%.4f", x));
+            }
+        }
+        JSONArray z = new JSONObject(Net.get("https://api.open-meteo.com/v1/elevation?latitude=" + la + "&longitude=" + lo))
+                .getJSONArray("elevation");
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < z.length(); i++) b.append(i > 0 ? "," : "").append(Math.round(z.getDouble(i)));
+        e.putString("gElev", b.toString());
+        // slope from five points about 450 m apart
+        double h = 0.004;
+        String sla = String.format(Locale.US, "%.5f,%.5f,%.5f,%.5f", lat + h, lat - h, lat, lat);
+        String slo = String.format(Locale.US, "%.5f,%.5f,%.5f,%.5f", lon, lon, lon + h, lon - h);
+        JSONArray s = new JSONObject(Net.get("https://api.open-meteo.com/v1/elevation?latitude=" + sla + "&longitude=" + slo))
+                .getJSONArray("elevation");
+        double dy = (s.getDouble(0) - s.getDouble(1)) / (2 * h * 111_000.0);
+        double dx = (s.getDouble(2) - s.getDouble(3)) / (2 * h * 111_000.0 * Math.cos(Math.toRadians(lat)));
+        Store.putD(e, "gSlope", Math.toDegrees(Math.atan(Math.hypot(dx, dy))));
+    }
+
+    // ------------------------------------------------------------ climate (Koeppen) from last year's weather
+
+    private static String climate(double lat, double lon, long now) throws Exception {
+        Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(now);
+        int y = c.get(Calendar.YEAR) - 1;
+        String url = String.format(Locale.US, "https://archive-api.open-meteo.com/v1/archive?latitude=%.3f&longitude=%.3f"
+                + "&start_date=%d-01-01&end_date=%d-12-31&daily=temperature_2m_mean,precipitation_sum&timezone=UTC", lat, lon, y, y);
+        JSONObject d = new JSONObject(Net.get(url)).getJSONObject("daily");
+        JSONArray tm = d.getJSONArray("time"), tt = d.getJSONArray("temperature_2m_mean"), pp = d.getJSONArray("precipitation_sum");
+        double[] t = new double[12], pr = new double[12];
+        int[] n = new int[12];
+        for (int i = 0; i < tm.length(); i++) {
+            int mo = Integer.parseInt(tm.getString(i).substring(5, 7)) - 1;
+            if (!tt.isNull(i)) {
+                t[mo] += tt.getDouble(i);
+                n[mo]++;
+            }
+            if (!pp.isNull(i)) pr[mo] += pp.getDouble(i);
+        }
+        for (int i = 0; i < 12; i++) t[i] = n[i] == 0 ? 0 : t[i] / n[i];
+        return koppen(t, pr, lat >= 0);
+    }
+
+    static String koppen(double[] t, double[] p, boolean north) {
+        double tmax = -99, tmin = 99, ta = 0, pa = 0, pmin = 1e9;
+        for (int i = 0; i < 12; i++) {
+            tmax = Math.max(tmax, t[i]);
+            tmin = Math.min(tmin, t[i]);
+            ta += t[i] / 12;
+            pa += p[i];
+            pmin = Math.min(pmin, p[i]);
+        }
+        double ps = 0, pw = 0, psMin = 1e9, psMax = 0, pwMin = 1e9, pwMax = 0;
+        int warm10 = 0;
+        for (int i = 0; i < 12; i++) {
+            boolean summer = north ? (i >= 3 && i <= 8) : (i <= 2 || i >= 9);
+            if (summer) {
+                ps += p[i];
+                psMin = Math.min(psMin, p[i]);
+                psMax = Math.max(psMax, p[i]);
+            } else {
+                pw += p[i];
+                pwMin = Math.min(pwMin, p[i]);
+                pwMax = Math.max(pwMax, p[i]);
+            }
+            if (t[i] >= 10) warm10++;
+        }
+        double thr = ps >= 0.7 * pa ? 2 * ta + 28 : pw >= 0.7 * pa ? 2 * ta : 2 * ta + 14;
+        if (tmax < 10) return tmax < 0 ? "ICE CAP EF" : "TUNDRA ET";
+        if (pa < 10 * thr) {
+            boolean desert = pa < 5 * thr;
+            return (desert ? "DESERT BW" : "STEPPE BS") + (ta >= 18 ? "h" : "k");
+        }
+        if (tmin >= 18) {
+            if (pmin >= 60) return "RAINFOREST Af";
+            return pmin >= 100 - pa / 25 ? "MONSOON Am" : "SAVANNA Aw";
+        }
+        String third = tmax >= 22 ? "a" : warm10 >= 4 ? "b" : "c";
+        if (tmin > -3) {
+            if (psMin < 40 && psMin < pwMax / 3) return "MEDITERR. Cs" + third;
+            if (pwMin < psMax / 10) return "SUBTROPICAL Cw" + third;
+            return "TEMPERATE Cf" + third;
+        }
+        if (pwMin < psMax / 10) return "CONTINENTAL Dw" + third;
+        return "CONTINENTAL Df" + third;
+    }
+
+    // ------------------------------------------------------------ the sea (coarse Indian coastline, offline)
+
+    private static final double[][] COAST = {{23.9, 68.5}, {22.8, 69.4}, {22.5, 70.0}, {22.2, 68.97}, {21.6, 69.6}, {20.9, 70.4},
+            {20.7, 71.0}, {21.8, 72.2}, {21.1, 72.8}, {20.4, 72.8}, {18.9, 72.8}, {17.0, 73.3}, {15.5, 73.8}, {14.8, 74.1},
+            {12.9, 74.8}, {11.25, 75.8}, {9.95, 76.2}, {9.5, 76.3}, {8.9, 76.6}, {8.08, 77.55}, {8.8, 78.2}, {9.3, 79.3},
+            {10.8, 79.9}, {13.1, 80.3}, {14.4, 80.1}, {17.7, 83.3}, {19.8, 85.8}, {20.3, 86.7}, {21.6, 87.5}, {21.8, 88.8}};
+
+    /** "km|bearing" to the nearest coast, or "" when far from India. */
+    static String sea(double lat, double lon) {
+        double best = 1e9, bla = 0, blo = 0;
+        for (int i = 0; i + 1 < COAST.length; i++) {
+            for (int k = 0; k <= 20; k++) {
+                double f = k / 20.0;
+                double la = COAST[i][0] + (COAST[i + 1][0] - COAST[i][0]) * f, lo = COAST[i][1] + (COAST[i + 1][1] - COAST[i][1]) * f;
+                double d = Quakes.km(la, lo, lat, lon);
+                if (d < best) {
+                    best = d;
+                    bla = la;
+                    blo = lo;
+                }
+            }
+        }
+        if (best > 700) return "";
+        return Math.round(best) + "|" + Math.round(Trail.bearing(lat, lon, bla, blo));
+    }
+
+    // ------------------------------------------------------------ terrain lookups for the drawing
+
+    /** Elevations as N*N metres, north row first, or null. */
+    static double[] grid(SharedPreferences p) {
+        String s = p.getString("gElev", "");
+        if (s.isEmpty()) return null;
+        String[] a = s.split(",");
+        if (a.length != N * N) return null;
+        double[] z = new double[N * N];
+        try {
+            for (int i = 0; i < z.length; i++) z[i] = Double.parseDouble(a[i]);
+        } catch (Exception ex) {
+            return null;
+        }
+        return z;
+    }
+
+    static String enc(String s) {
+        try {
+            return URLEncoder.encode(s, "UTF-8");
+        } catch (Exception e) {
+            return s;
+        }
+    }
+}
