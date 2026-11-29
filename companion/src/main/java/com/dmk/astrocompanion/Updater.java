@@ -84,8 +84,8 @@ final class Updater {
                 faceNew = face >= 0 ? face < r.build : foreground;
                 meNew = me < r.build;
                 target = r.build;
-                // Trail: updated when installed; installed when the face is, or when you press update
-                trailNew = trailNow >= 0 ? trailNow < r.build : (foreground || faceNew);
+                // Trail: installed when missing, updated when older
+                trailNew = trailNow < r.build;
             }
             if (!faceNew && !meNew && !trailNew) {
                 res = "Up to date (build " + Math.max(me, face) + ")";
