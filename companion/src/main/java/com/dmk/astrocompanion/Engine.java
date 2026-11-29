@@ -199,6 +199,7 @@ final class Engine {
         // compass
         double head = Sensors.heading(ctx);
         if (!Double.isNaN(head)) {
+            p.edit().putFloat("headDeg", (float) head).apply();
             v.put("head", Math.round(head) % 360 + "°");
             v.put("hdir", Astro.dir8(head));
         }
@@ -226,6 +227,7 @@ final class Engine {
         double sw = Store.d(p, "sw", Double.NaN);
         if (!Double.isNaN(sw)) al.append(" · SW ").append(Math.round(sw));
         v.put("arcl", al.toString());
+        if (!Double.isNaN(sea)) v.put("tpres", Math.round(sea) + " hPa" + (v.get("btrend") == null ? "" : " " + v.get("btrend")));
         if (loc) {
             double saz = Astro.sunAzimuth(now, lat, lon);
             StringBuilder ar = new StringBuilder("SUN ").append(Math.round(saz) % 360).append('°').append(Astro.dir8(saz));
@@ -268,6 +270,11 @@ final class Engine {
             v.put("ciss", is == null || is.isEmpty() ? "" : "ISS " + is.replace(" ", " \u00B7 "));
             String ds = loc ? Astro.deepSky(now, lat, lon) : "";
             v.put("cds", ds == null ? "" : (ds.length() > 24 ? ds.substring(0, 24) : ds));
+        }
+        try {
+            Trail.values(p, v, now, loc ? lat : FALLBACK_LAT, loc ? lon : FALLBACK_LON, loc, head, Astro.moonLit(now));
+        } catch (Throwable t) {
+            Log.w(TAG, "trail: " + t);
         }
         if (screen == Panel.SKY) {
             // the ISS pass, the sun countdown and tonight's deep-sky target live on their own screen

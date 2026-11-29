@@ -37,8 +37,8 @@ final class Installer {
     static final String REPO = "dmk6091/AstroWatchFace";
     static final String API = "https://api.github.com/repos/" + REPO + "/releases/tags/latest";
     static final String DL = "https://github.com/" + REPO + "/releases/download/latest/";
-    static final String FACE_PKG = "com.dmk.astrowatchface";
-    static final String FACE_APK = "AstroWatchFace.apk", APP_APK = "AstroCompanion.apk", PHONE_APK = "AstroPhone.apk";
+    static final String FACE_PKG = "com.dmk.astrowatchface", TRAIL_PKG = "com.dmk.astrotrail";
+    static final String FACE_APK = "AstroWatchFace.apk", TRAIL_APK = "AstroTrail.apk", APP_APK = "AstroCompanion.apk", PHONE_APK = "AstroPhone.apk";
 
     private Installer() {}
 

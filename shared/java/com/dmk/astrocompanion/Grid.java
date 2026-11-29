@@ -60,18 +60,7 @@ final class Grid {
     private static String nearest(double lat, double lon, String power, int radius, boolean major) throws Exception {
         String q = String.format(Locale.US, "[out:json][timeout:25];(node[\"power\"=\"%1$s\"](around:%2$d,%3$.4f,%4$.4f);"
                 + "way[\"power\"=\"%1$s\"](around:%2$d,%3$.4f,%4$.4f););out center tags 80;", power, radius, lat, lon);
-        String body = null;
-        Exception last = null;
-        for (String base : OVERPASS) {
-            try {
-                body = Net.get(base + URLEncoder.encode(q, "UTF-8"));
-                break;
-            } catch (Exception ex) {
-                last = ex;
-            }
-        }
-        if (body == null) throw last;
-        JSONArray els = new JSONObject(body).getJSONArray("elements");
+        JSONArray els = new JSONObject(overpass(q)).getJSONArray("elements");
         String best = "", fallback = "";
         double bd = 1e9, fd = 1e9;
         for (int i = 0; i < els.length(); i++) {
@@ -111,6 +100,19 @@ final class Grid {
         java.util.regex.Matcher x = java.util.regex.Pattern.compile("HTTP \\d+").matcher(m);
         if (x.find()) return x.group();
         return t.getClass().getSimpleName();
+    }
+
+    /** Runs an Overpass query, trying the mirrors in turn. */
+    static String overpass(String q) throws Exception {
+        Exception last = null;
+        for (String base : OVERPASS) {
+            try {
+                return Net.get(base + URLEncoder.encode(q, "UTF-8"));
+            } catch (Exception ex) {
+                last = ex;
+            }
+        }
+        throw last;
     }
 
     private static double maxKv(String v) {

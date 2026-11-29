@@ -43,24 +43,25 @@ public class LinkJob extends androidx.work.Worker {
             } else if (FILES.equals(job)) {
                 File zip = WatchLink.zipFile(c);
                 if (!zip.exists()) return Result.success();
-                File face = null, app = null;
+                File face = null, app = null, trail = null;
                 try (ZipInputStream in = new ZipInputStream(new FileInputStream(zip))) {
                     ZipEntry ze;
                     byte[] buf = new byte[64 * 1024];
                     while ((ze = in.getNextEntry()) != null) {
                         String name = new File(ze.getName()).getName();   // no folders in the zip
-                        if (!name.equals(Installer.FACE_APK) && !name.equals(Installer.APP_APK)) continue;
+                        if (!name.equals(Installer.FACE_APK) && !name.equals(Installer.APP_APK) && !name.equals(Installer.TRAIL_APK)) continue;
                         File out = new File(Installer.dir(c), name);
                         try (FileOutputStream fo = new FileOutputStream(out)) {
                             int n;
                             while ((n = in.read(buf)) > 0) fo.write(buf, 0, n);
                         }
                         if (name.equals(Installer.FACE_APK)) face = out;
+                        else if (name.equals(Installer.TRAIL_APK)) trail = out;
                         else app = out;
                     }
                 }
                 zip.delete();
-                Updater.installFiles(c, face, app, s -> WatchLink.progress(c, s));
+                Updater.installFiles(c, face, app, trail, s -> WatchLink.progress(c, s));
             }
         } catch (Throwable t) {
             WatchLink.status(c, "Update: " + t.getMessage());

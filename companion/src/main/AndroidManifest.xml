@@ -117,6 +117,24 @@
                 android:value="300" />
         </service>
 
+        <!-- Compass for the Trail face. -->
+        <service
+            android:name=".CompassService"
+            android:exported="true"
+            android:icon="@drawable/ic_astro"
+            android:label="Astro daylight and compass"
+            android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter>
+                <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
+            </intent-filter>
+            <meta-data
+                android:name="android.support.wearable.complications.SUPPORTED_TYPES"
+                android:value="SMALL_IMAGE,PHOTO_IMAGE" />
+            <meta-data
+                android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
+                android:value="300" />
+        </service>
+
         <!-- Picture for the bottom panel: tide curve / quake timeline / rain bars. -->
         <service
             android:name=".TideGraphService"

@@ -961,11 +961,12 @@ public class MainActivity extends Activity {
                     runOnUiThread(this::render);
                 };
                 File face = Installer.download(this, Installer.FACE_APK, "watch face", pr);
+                File trail = Installer.download(this, Installer.TRAIL_APK, "Trail face", pr);
                 File app = Installer.download(this, Installer.APP_APK, "watch app", pr);
                 File zip = new File(Installer.dir(this), "towatch.zip");
                 try (ZipOutputStream z = new ZipOutputStream(new FileOutputStream(zip))) {
                     byte[] buf = new byte[64 * 1024];
-                    for (File f : new File[]{face, app}) {
+                    for (File f : new File[]{face, trail, app}) {
                         z.putNextEntry(new ZipEntry(f.getName()));
                         try (FileInputStream in = new FileInputStream(f)) {
                             int n;

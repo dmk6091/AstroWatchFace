@@ -667,6 +667,18 @@ def ARC(name, width, mid, sample, size=15, color=SOFT, span=52):
 D(225, 130, 'arcl', 40, '%s', 17, WHITE, 'CENTER', 330, sample='UV 6 · 1008 hPa (+1.2) · Kp 3 · SW 420', empty='')
 ARC('arcp', 16, 276, 'GOLDEN HOUR', size=16, color='#F2B33D', span=56)
 ARC('arcr', 26, 75, 'SUN 285°W · FACING 40°NE', size=13, span=44)
+# fields for the Trail face (appended last so the Terra offsets never move); the face reads tools/fields.json
+for n_, w_, a_ in (('tl1', 36, 'C'), ('tl2', 34, 'C'), ('tl3', 34, 'C'), ('tl4', 22, 'C'), ('tgust', 14, 'L'),
+                   ('tsun', 12, 'L'), ('tmoon', 20, 'L'), ('thead', 4, 'C'), ('thlab', 22, 'C'), ('theat', 14, 'C'), ('tpres', 14, 'L')):
+    FIELDS.append((n_, w_, a_))
+import json as _json
+with open(os.path.join(HERE, 'fields.json'), 'w') as _f:
+    _o = 0
+    _l = []
+    for n_, w_, a_ in FIELDS:
+        _l.append([n_, w_, _o])
+        _o += w_
+    _json.dump({'fields': _l, 'total': _o}, _f)
 TOTAL = sum(f[1] for f in FIELDS)     # + 1, 2 or 3 marks at the end: which screen (see Engine.pack)
 
 gx_, gy_, gw_, gh_ = GRAPH

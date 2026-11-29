@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "AstroWatchFace"
-include ':watchface', ':companion', ':phone'
+include ':watchface', ':watchface2', ':companion', ':phone'

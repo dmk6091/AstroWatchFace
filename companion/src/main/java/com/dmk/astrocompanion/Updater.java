@@ -49,11 +49,15 @@ final class Updater {
     }
 
     /** Installs the files the phone sent (face and / or Astro), whichever are newer. */
-    static String installFiles(Context c, File face, File app, Installer.Progress pr) {
-        return go(c, false, pr, face, app);
+    static String installFiles(Context c, File face, File app, File trail, Installer.Progress pr) {
+        return go(c, false, pr, face, app, trail);
     }
 
     private static synchronized String go(Context c, boolean foreground, Installer.Progress pr, File faceFile, File appFile) {
+        return go(c, foreground, pr, faceFile, appFile, null);
+    }
+
+    private static synchronized String go(Context c, boolean foreground, Installer.Progress pr, File faceFile, File appFile, File trailFile) {
         SharedPreferences p = Store.p(c);
         String res;
         boolean fromPhone = faceFile != null || appFile != null;
@@ -77,7 +81,7 @@ final class Updater {
                 meNew = me < r.build;
                 target = r.build;
             }
-            if (!faceNew && !meNew) {
+            if (!faceNew && !meNew && !(trailMissing(c, fromPhone, trailFile))) {
                 res = "Up to date (build " + Math.max(me, face) + ")";
             } else {
                 if (faceNew) {
@@ -87,6 +91,21 @@ final class Updater {
                     String out = Installer.install(c, f, FACE_PKG, foreground);
                     if (out != null) throw new Exception("face: " + out);
                     pr.say("Face updated to " + Installer.buildOf(c, f));
+                }
+                // the second face (Trail) rides along: installed with the first face, updated when it is installed
+                long trail = installed(c, Installer.TRAIL_PKG);
+                if (faceNew || trail >= 0) {
+                    try {
+                        File f = fromPhone ? trailFile : Installer.download(c, Installer.TRAIL_APK, "Trail face", pr);
+                        if (f != null && Installer.buildOf(c, f) > trail) {
+                            Installer.check(c, f, Installer.TRAIL_PKG, trail);
+                            pr.say("Installing Trail face…");
+                            String out = Installer.install(c, f, Installer.TRAIL_PKG, foreground);
+                            if (out != null) Log.w(Store.TAG, "trail: " + out);
+                        }
+                    } catch (Throwable t) {
+                        Log.w(Store.TAG, "trail: " + t);
+                    }
                 }
                 if (meNew) {
                     File f = fromPhone ? appFile : Installer.download(c, Installer.APP_APK, "Astro", pr);
@@ -108,6 +127,15 @@ final class Updater {
         Installer.clean(c);
         WatchLink.publish(c);
         return res;
+    }
+
+    /** True when a Trail face file arrived from the phone that is newer than the one installed. */
+    private static boolean trailMissing(Context c, boolean fromPhone, File trailFile) {
+        try {
+            return fromPhone && trailFile != null && Installer.buildOf(c, trailFile) > installed(c, Installer.TRAIL_PKG);
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     /** From the background worker: every few hours when auto-update is on. Never asks anything. */

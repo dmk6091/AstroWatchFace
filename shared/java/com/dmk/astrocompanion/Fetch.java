@@ -187,6 +187,7 @@ final class Fetch {
         st.append(", ").append(Quakes.refresh(e));
         st.append(", ").append(Alerts.refresh(p, e, lat, lon, now));
         st.append(", ").append(Grid.refresh(p, e, lat, lon, now));
+        st.append(", ").append(Trail.refresh(p, e, lat, lon, now));
         try {
             JSONArray pl = new JSONArray(Net.get("https://services.swpc.noaa.gov/products/solar-wind/plasma-2-hour.json"));
             double sw = Double.NaN;
