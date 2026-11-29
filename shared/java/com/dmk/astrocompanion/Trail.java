@@ -22,11 +22,13 @@ final class Trail {
     static String refresh(SharedPreferences p, SharedPreferences.Editor e, double lat, double lon, long now) {
         String st = "";
         String key = String.format(Locale.US, "%.1f,%.1f", lat, lon);
-        boolean place = !key.equals(p.getString("trKey", "")) || now - p.getLong("trT", 0) > 7 * DAY;
+        boolean place = !key.equals(p.getString("trKey", "")) || now - p.getLong("trT", 0) > 7 * DAY
+                || (p.getString("trFort", "").isEmpty() && now - p.getLong("trFT", 0) > 3 * 3600_000L);
         if (place) {
             try {
-                e.putString("trFort", fort(lat, lon));
-                st += "fort ok";
+                String fo = fort(lat, lon);
+                e.putString("trFort", fo).putLong("trFT", now);
+                st += fo.isEmpty() ? "fort none" : "fort ok";
             } catch (Throwable t) {
                 Log.w(Store.TAG, "trail fort: " + t);
                 st += "fort failed";
@@ -92,8 +94,8 @@ final class Trail {
     /** "name|ele|lat|lon|kind" of the nearest named fort or peak, "" when none. */
     private static String fort(double lat, double lon) throws Exception {
         String q = String.format(Locale.US, "[out:json][timeout:25];("
-                + "nw[\"historic\"~\"^(fort|castle)$\"](around:40000,%1$.4f,%2$.4f);"
-                + "node[\"natural\"=\"peak\"][\"name\"](around:25000,%1$.4f,%2$.4f););out center tags 150;", lat, lon);
+                + "nw[\"historic\"~\"^(fort|castle)$\"](around:60000,%1$.4f,%2$.4f);"
+                + "node[\"natural\"=\"peak\"][\"name\"](around:40000,%1$.4f,%2$.4f););out center tags 250;", lat, lon);
         JSONArray els = new JSONObject(Grid.overpass(q)).getJSONArray("elements");
         String best = "";
         double bs = 1e9;

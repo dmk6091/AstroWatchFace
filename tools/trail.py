@@ -73,7 +73,7 @@ def q(s):
 
 
 def T(x, y, template, params=(), size=20, color='#FFFFFF', font='barlow_sc_semibold', align='CENTER', width=None,
-      launch=None, sample=None):
+      launch=None, sample=None, pre=''):
     if not params:
         params, template = ['"%s"' % template], '%s'
     h = size * 1.4
@@ -82,9 +82,9 @@ def T(x, y, template, params=(), size=20, color='#FFFFFF', font='barlow_sc_semib
     if sample is not None:
         PREVIEW.append((x, y, template.replace('%%', '%').replace('%s', '{}').format(*sample) if isinstance(sample, (list, tuple)) else template.replace('%%', '%').replace('%s', sample), size, color, font, align))
     ps = ''.join('<Parameter expression=%s/>' % q(p) for p in params)
-    return ('<PartText x="%d" y="%d" width="%d" height="%d">%s<Text align="%s"><Font family="%s" size="%.1f" '
+    return ('<PartText x="%d" y="%d" width="%d" height="%d">%s%s<Text align="%s"><Font family="%s" size="%.1f" '
             'color="%s"><Template><![CDATA[%s]]>%s</Template></Font></Text></PartText>') % (
-        round(bx), round(y - h / 2), round(w), round(h), ('<Launch target="%s"/>' % launch) if launch else '', align, font, size, color, template, ps)
+        round(bx), round(y - h / 2), round(w), round(h), pre, ('<Launch target="%s"/>' % launch) if launch else '', align, font, size, color, template, ps)
 
 
 def F(name, x, y, size, color, align='CENTER', width=None, font='barlow_sc_semibold', template='%s', sample=''):
@@ -134,12 +134,23 @@ active = [
 GOLD, VIOLET, BLUE, MINT, WHITE = '#EBB450', '#BEA0F0', '#78B4FF', '#96C8A0', '#F0F0F0'
 
 
+SLOTS = ['(S < 8 || (S >= 24 && S < 32) || (S >= 48 && S < 56))',
+         '((S >= 8 && S < 16) || (S >= 32 && S < 40) || S >= 56)',
+         '((S >= 16 && S < 24) || (S >= 40 && S < 48))']
+
+
 def R(name, x, y, size, color, align, width, slotw, sample):
-    """One of three items packed side by side in a field; the watch shows a new one every 8 seconds."""
+    """Three items packed side by side in a field: three texts on top of each other, one visible at a time
+    (a new one every 8 seconds)."""
     w, o = FIELDS[name]
-    i = 'floor(([SECOND] %% 24) / 8)'
-    expr = 'subText([COMPLICATION.TEXT], %d + %d * %s, %d + %d * (%s + 1))' % (o, slotw, i, o, slotw, i)
-    return T(x, y, '%s', [expr], size=size, color=color, font='barlow_medium', align=align, width=width, sample=[sample])
+    out = []
+    for i in range(3):
+        cond = SLOTS[i].replace('S', '[SECOND]')
+        pre = '<Transform target="alpha" value=%s/>' % q('%s ? 255 : 0' % cond)
+        expr = 'subText([COMPLICATION.TEXT], %d, %d)' % (o + slotw * i, o + slotw * (i + 1))
+        out.append(T(x, y, '%s', [expr], size=size, color=color, font='barlow_medium', align=align, width=width,
+                     sample=[sample] if i == 0 else None, pre=pre))
+    return ''.join(out)
 
 
 data = [
@@ -150,7 +161,7 @@ data = [
     F('tmr', 372, 108, 12, VIOLET, align='END', width=70, font='barlow_medium', sample='MR 21:14'),
     F('tms', 372, 122, 12, VIOLET, align='END', width=70, font='barlow_medium', sample='MS 09:02'),
     F('tvis', 372, 136, 12, WHITE, align='END', width=70, font='barlow_medium', sample='VIS 9 km'),
-    F('tl4', 372, 150, 12, MINT, align='END', width=110, font='barlow_medium', sample='Kp 2 \u00b7 AQI 126'),
+    F('tl4', 376, 162, 11, MINT, align='END', width=110, font='barlow_medium', sample='Kp 2 \u00b7 AQI 126'),
     F('cdn', 225, 176, 14, '#FFB86B', width=220, font='barlow_medium', sample='SUNSET IN 5h 49m'),
     F('srise', 48, 236, 13, '#FFBE78', sample='06:49', width=44),
     F('sset', 402, 236, 13, '#FF966E', sample='17:56', width=44),
