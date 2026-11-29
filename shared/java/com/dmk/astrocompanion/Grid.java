@@ -22,7 +22,6 @@ import java.util.TimeZone;
 final class Grid {
     private static final String[] OVERPASS = {"https://overpass-api.de/api/interpreter?data=",
             "https://overpass.kumi.systems/api/interpreter?data=", "https://overpass.private.coffee/api/interpreter?data="};
-    private static final String FREQ = "https://www.energymap.in/api/intelligence/grid-frequency-blocks?days=3";
     private static final long DAY = 86_400_000L;
 
     private Grid() {}
@@ -43,16 +42,6 @@ final class Grid {
                 st = "grid failed (" + why(t) + ")";
             }
         } else st = "grid cached";
-        if (now - p.getLong("gridFT", 0) > 3 * 3600_000L) {
-            try {
-                String r = frequency(Net.get(FREQ), now);
-                e.putString("gridF", r).putLong("gridFT", now);
-                st += ", freq " + (r.isEmpty() ? "empty" : "ok");
-            } catch (Throwable t) {
-                Log.w(Store.TAG, "grid freq: " + t);
-                st += ", freq failed (" + why(t) + ")";
-            }
-        }
         return st;
     }
 
@@ -231,10 +220,9 @@ final class Grid {
         fill(p, v);
     }
 
+    /** The frequency line is gone (its source stopped answering): keep the line blank. */
     private static void fill(SharedPreferences p, Map<String, String> v) {
-        String[] f = p.getString("gridF", "").split("\\|");
-        if (f.length == 3) v.put("xb", f[0] + " " + f[1] + "-" + f[2]);
-        else v.put("xb", "FREQ: NO DATA");
+        v.put("xb", "");
     }
 
     private static String kindWord(String k) {
