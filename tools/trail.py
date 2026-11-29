@@ -97,9 +97,9 @@ def T(x, y, template, params=(), size=20, color='#FFFFFF', font='barlow_sc_semib
     if sample is not None:
         PREVIEW.append((x, y, template.replace('%s', '{}').format(*sample) if isinstance(sample, (list, tuple)) else template.replace('%s', sample), size, color, font, align))
     ps = ''.join('<Parameter expression=%s/>' % q(p) for p in params)
-    return ('<PartText x="%.1f" y="%.1f" width="%.1f" height="%.1f">%s<Text align="%s"><Font family="%s" size="%.1f" '
+    return ('<PartText x="%d" y="%d" width="%d" height="%d">%s<Text align="%s"><Font family="%s" size="%.1f" '
             'color="%s"><Template><![CDATA[%s]]>%s</Template></Font></Text></PartText>') % (
-        bx, y - h / 2, w, h, ('<Launch target="%s"/>' % launch) if launch else '', align, font, size, color, template, ps)
+        round(bx), round(y - h / 2), round(w), round(h), ('<Launch target="%s"/>' % launch) if launch else '', align, font, size, color, template, ps)
 
 
 def F(name, x, y, size, color, align='CENTER', width=None, font='barlow_sc_semibold', template='%s', sample=''):
