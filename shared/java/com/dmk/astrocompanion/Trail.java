@@ -92,7 +92,42 @@ final class Trail {
     }
 
     /** "name|ele|lat|lon|kind" of the nearest named fort or peak, "" when none. */
+    /** Nearest named fortification within 60 km from Wikidata (a second source for when the map server is slow). */
+    private static String fortWikidata(double lat, double lon) throws Exception {
+        String q = String.format(Locale.US, "SELECT ?itemLabel ?loc WHERE { SERVICE wikibase:around { ?item wdt:P625 ?loc . "
+                + "bd:serviceParam wikibase:center \"Point(%.5f %.5f)\"^^geo:wktLiteral . bd:serviceParam wikibase:radius \"60\" . } "
+                + "?item wdt:P31/wdt:P279* wd:Q57821 . SERVICE wikibase:label { bd:serviceParam wikibase:language \"en\" . } } LIMIT 60",
+                lon, lat);
+        String url = "https://query.wikidata.org/sparql?format=json&query=" + Geo.enc(q);
+        JSONArray rows = new JSONObject(Net.get(url)).getJSONObject("results").getJSONArray("bindings");
+        String best = "";
+        double bd = 1e9;
+        for (int i = 0; i < rows.length(); i++) {
+            JSONObject r = rows.getJSONObject(i);
+            String name = r.getJSONObject("itemLabel").optString("value", "");
+            if (name.isEmpty() || name.matches("Q\\d+")) continue;
+            String w = r.getJSONObject("loc").optString("value", "");
+            int o = w.indexOf('('), c = w.indexOf(')');
+            if (o < 0 || c < o) continue;
+            String[] xy = w.substring(o + 1, c).trim().split("\\s+");
+            if (xy.length != 2) continue;
+            double lo = Double.parseDouble(xy[0]), la = Double.parseDouble(xy[1]);
+            double d = Quakes.km(la, lo, lat, lon);
+            if (d < bd) {
+                bd = d;
+                best = name.replace('|', ' ') + "|0" + String.format(Locale.US, "|%.5f|%.5f|", la, lo) + "F";
+            }
+        }
+        return best;
+    }
+
     private static String fort(double lat, double lon) throws Exception {
+        try {
+            String w = fortWikidata(lat, lon);
+            if (!w.isEmpty()) return w;
+        } catch (Throwable t) {
+            Log.w(Store.TAG, "trail fort (wikidata): " + t);
+        }
         String q = String.format(Locale.US, "[out:json][timeout:25];("
                 + "nw[\"historic\"~\"^(fort|castle)$\"](around:60000,%1$.4f,%2$.4f);"
                 + "node[\"natural\"=\"peak\"][\"name\"](around:40000,%1$.4f,%2$.4f););out center tags 250;", lat, lon);
