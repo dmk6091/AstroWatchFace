@@ -41,7 +41,7 @@ public class Worker extends androidx.work.Worker {
         Constraints c = new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build();
         WorkManager wm = WorkManager.getInstance(ctx.getApplicationContext());
         wm.enqueueUniquePeriodicWork("astro_refresh", ExistingPeriodicWorkPolicy.KEEP,
-                new PeriodicWorkRequest.Builder(Worker.class, 30, TimeUnit.MINUTES).setConstraints(c).build());
+                new PeriodicWorkRequest.Builder(Worker.class, 15, TimeUnit.MINUTES).setConstraints(c).build());
         // and once right away if the data is old
         if (System.currentTimeMillis() - Store.p(ctx).getLong("wTime", 0) > 40 * 60_000L) {
             wm.enqueueUniqueWork("astro_now", ExistingWorkPolicy.KEEP,

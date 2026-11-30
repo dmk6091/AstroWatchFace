@@ -32,9 +32,12 @@ final class Where {
             com.google.android.gms.location.FusedLocationProviderClient f =
                     com.google.android.gms.location.LocationServices.getFusedLocationProviderClient(ctx);
             try {
+                // a genuinely fresh fix (cached positions older than 2 min are not accepted)
                 best = com.google.android.gms.tasks.Tasks.await(f.getCurrentLocation(
-                        com.google.android.gms.location.Priority.PRIORITY_BALANCED_POWER_ACCURACY, null),
-                        20, java.util.concurrent.TimeUnit.SECONDS);
+                        new com.google.android.gms.location.CurrentLocationRequest.Builder()
+                                .setPriority(com.google.android.gms.location.Priority.PRIORITY_HIGH_ACCURACY)
+                                .setMaxUpdateAgeMillis(120_000L).setDurationMillis(20_000L).build(), null),
+                        25, java.util.concurrent.TimeUnit.SECONDS);
             } catch (Throwable t) {
                 Log.w(TAG, "fused current: " + t);
             }

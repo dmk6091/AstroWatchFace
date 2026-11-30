@@ -40,9 +40,16 @@ final class Engine {
 
     /** Location, then all downloads (see Fetch). Returns a short status line. */
     static String refresh(Context ctx, boolean force) {
-        updateLocation(ctx);
         SharedPreferences p = Store.p(ctx);
+        double oLat = Store.d(p, "lat", 0), oLon = Store.d(p, "lon", 0);
+        boolean had = Store.hasLocation(p);
+        updateLocation(ctx);
         if (!Store.hasLocation(p)) return "no location yet: open Astro once and allow location";
+        if (had) {
+            float[] r = new float[1];
+            android.location.Location.distanceBetween(oLat, oLon, Store.d(p, "lat", 0), Store.d(p, "lon", 0), r);
+            if (r[0] > 3000) force = true; // moved more than 3 km: refresh everything now
+        }
         long now = System.currentTimeMillis();
         if (!force && now - p.getLong("wTime", 0) < 25 * 60_000L) return "fresh";
         double lat = Store.d(p, "lat", 0), lon = Store.d(p, "lon", 0);
