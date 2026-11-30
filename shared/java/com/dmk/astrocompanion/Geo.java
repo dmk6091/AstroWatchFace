@@ -28,6 +28,11 @@ final class Geo {
     static String refresh(SharedPreferences p, SharedPreferences.Editor e, double lat, double lon, long now) {
         String key = String.format(Locale.US, "%.2f,%.2f", lat, lon);
         if (key.equals(p.getString("gKey", "")) && now - p.getLong("gT", 0) < 7 * DAY) return "geo cached";
+        if (!key.equals(p.getString("gKey", ""))) {
+            // a different place: never keep the old place's name, river, rock... while the new ones load
+            for (String k : new String[]{"gPlace", "gDist", "gPeak", "gRiver", "gHer", "gSan", "gEco", "gRock", "gClim",
+                    "gElev", "gSlope"}) e.remove(k);
+        }
         StringBuilder st = new StringBuilder();
         int ok = 0, bad = 0;
         boolean osm = true;
