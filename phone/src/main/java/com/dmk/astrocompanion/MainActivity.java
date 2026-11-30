@@ -167,6 +167,10 @@ public class MainActivity extends Activity {
                 Where.update(this);
                 double lat = Store.d(p, "lat", Where.FALLBACK_LAT), lon = Store.d(p, "lon", Where.FALLBACK_LON);
                 place(p, lat, lon);
+                if (Store.hasLocation(p) && !p.getBoolean("locApprox", false)) {
+                    if (nodes.isEmpty()) loadNodes();
+                    send(Link.SET, Link.K_LOC + "=" + lat + "," + lon);   // the watch uses the phone's position
+                }
                 long now = System.currentTimeMillis();
                 if (force || now - p.getLong("wTime", 0) > 15 * 60_000L || !p.contains("quakes")) {
                     String st = Fetch.all(p, lat, lon, now);

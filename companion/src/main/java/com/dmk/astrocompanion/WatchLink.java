@@ -64,6 +64,24 @@ public class WatchLink extends WearableListenerService {
                     e.putInt(k, Integer.parseInt(v)).putLong("wTime", 0);
                     refetch = true;
                     break;
+                case Link.K_LOC: {
+                    // the phone's position (better GPS than the watch): "lat,lon"
+                    String[] ll = v.split(",");
+                    double la = Double.parseDouble(ll[0]), lo = Double.parseDouble(ll[1]);
+                    double oLa = Store.d(p, "lat", 0), oLo = Store.d(p, "lon", 0);
+                    float[] dist = new float[1];
+                    android.location.Location.distanceBetween(oLa, oLo, la, lo, dist);
+                    Store.putD(e, "lat", la);
+                    Store.putD(e, "lon", lo);
+                    long nw = System.currentTimeMillis();
+                    e.putLong("locTime", nw).putLong("phoneLoc", nw).putBoolean("locApprox", false)
+                            .putString("locNote", "");
+                    if (!Store.hasLocation(p) || dist[0] > 3000) {
+                        e.putLong("wTime", 0);
+                        refetch = true;
+                    }
+                    break;
+                }
                 case Link.K_AUTO:
                 case Link.K_RAIN:
                 case Link.K_COMPASS:

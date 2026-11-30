@@ -27,6 +27,8 @@ final class Where {
             note(ctx, "location permission not granted");
             return;
         }
+        // the phone sent its position recently: it is better than the watch's own guess
+        if (System.currentTimeMillis() - Store.p(ctx).getLong("phoneLoc", 0) < 30 * 60_000L) return;
         Location best = null;
         try {
             com.google.android.gms.location.FusedLocationProviderClient f =
