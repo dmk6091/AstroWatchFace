@@ -31,15 +31,20 @@ final class Where {
         try {
             com.google.android.gms.location.FusedLocationProviderClient f =
                     com.google.android.gms.location.LocationServices.getFusedLocationProviderClient(ctx);
-            try {
-                // a genuinely fresh fix (cached positions older than 2 min are not accepted)
-                best = com.google.android.gms.tasks.Tasks.await(f.getCurrentLocation(
-                        new com.google.android.gms.location.CurrentLocationRequest.Builder()
-                                .setPriority(com.google.android.gms.location.Priority.PRIORITY_HIGH_ACCURACY)
-                                .setMaxUpdateAgeMillis(120_000L).setDurationMillis(20_000L).build(), null),
-                        25, java.util.concurrent.TimeUnit.SECONDS);
-            } catch (Throwable t) {
-                Log.w(TAG, "fused current: " + t);
+            // try progressively looser requests; each result is a position, never silently stale
+            int[] prio = {com.google.android.gms.location.Priority.PRIORITY_BALANCED_POWER_ACCURACY,
+                    com.google.android.gms.location.Priority.PRIORITY_HIGH_ACCURACY};
+            long[] maxAge = {300_000L, 60_000L};
+            for (int i = 0; i < prio.length && best == null; i++) {
+                try {
+                    best = com.google.android.gms.tasks.Tasks.await(f.getCurrentLocation(
+                            new com.google.android.gms.location.CurrentLocationRequest.Builder()
+                                    .setPriority(prio[i]).setMaxUpdateAgeMillis(maxAge[i])
+                                    .setDurationMillis(25_000L).build(), null),
+                            30, java.util.concurrent.TimeUnit.SECONDS);
+                } catch (Throwable t) {
+                    Log.w(TAG, "fused current " + i + ": " + t);
+                }
             }
             if (best == null) {
                 best = com.google.android.gms.tasks.Tasks.await(f.getLastLocation(), 5,
@@ -62,7 +67,7 @@ final class Where {
         if (best != null) {
             saveLocation(ctx, best);
         } else {
-            note(ctx, "no position from the phone/watch yet");
+            note(ctx, "no location fix (GPS/phone) - go outside or open Astro once");
             SharedPreferences p = Store.p(ctx);
             if (!Store.hasLocation(p)) {
                 SharedPreferences.Editor e = p.edit();
