@@ -233,6 +233,16 @@ final class Trail {
         // (the Kp space-weather index was removed: no astronomy on this face)
         if (!Double.isNaN(aqi)) m.append(m.length() > 0 ? " · " : "").append("AQI ").append(Math.round(aqi));
         v.put("tl4", m.toString());
+        // heat stress: wet-bulb (Stull) and a shade WBGT estimate from temperature and humidity
+        double tc = Store.d(p, "temp", Double.NaN), rh = Store.d(p, "hum", Double.NaN), feels = Store.d(p, "feels", Double.NaN);
+        if (!Double.isNaN(tc) && !Double.isNaN(rh)) {
+            double wb = tc * Math.atan(0.151977 * Math.sqrt(rh + 8.313659)) + Math.atan(tc + rh) - Math.atan(rh - 1.676331)
+                    + 0.00391838 * Math.pow(rh, 1.5) * Math.atan(0.023101 * rh) - 4.686035;
+            double wbgt = 0.7 * wb + 0.3 * tc;
+            String lvl = wbgt < 24 ? "LOW" : wbgt < 28 ? "MODERATE" : wbgt < 31 ? "HIGH" : "EXTREME";
+            v.put("thr1", "HEAT RISK " + lvl);
+            v.put("thr2", (Double.isNaN(feels) ? "" : "FEELS " + Math.round(feels) + "\u00b0 \u00b7 ") + "WBGT " + Math.round(wbgt));
+        }
         double gust = Store.d(p, "trGust", Double.NaN);
         v.put("tgust", Double.isNaN(gust) ? "" : "GUST " + Math.round(gust));
         if (loc) {

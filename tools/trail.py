@@ -182,6 +182,8 @@ data = [
     F('thead', 225, 285, 13, '#FFFFFF', font='barlow_semibold', width=40, sample='40\u00b0'),
     F('thlab', 225, 328, 12, '#BED7E1', width=160, sample='FACING NE \u00b7 12:08'),
     F('alt', 352, 289, 19, '#FFFFFF', align='START', width=80, font='barlow_semibold', template='%s m', sample='740'),
+    F('thr1', 392, 309, 12, '#FFC878', align='END', width=110, font='barlow_medium', sample='HEAT RISK LOW'),
+    F('thr2', 392, 324, 12, '#BED7E1', align='END', width=110, font='barlow_medium', sample='FEELS 28\u00b0 \u00b7 WBGT 24'),
     F('tpres', 304, 339, 12, '#C8D2E1', align='START', width=100, font='barlow_medium', sample='1017 hPa'),
     R('rc', 386, 354, 10, '#82DC8C', 'END', 110, 16, 'W GHATS FOREST'),
     F('tterr', 62, 352, 12, '#F0C878', align='START', width=70, font='barlow_medium', sample='HILLS'),
