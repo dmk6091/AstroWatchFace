@@ -233,6 +233,96 @@ public class CompassService extends ComplicationDataSourceService {
         }
     }
 
+    /** The tide strip at the bottom: title, today's curve with a dot for now, next high and low times. */
+    private static void tide(Canvas cv, Paint pt, SharedPreferences p, long now) {
+        Tide.Series s = Tide.Series.load(p);
+        if (s == null) return;
+        long ns = now / 1000;
+        double hNow = s.at(ns);
+        if (Double.isNaN(hNow)) return;
+        java.util.Calendar c = java.util.Calendar.getInstance();
+        c.setTimeInMillis(now);
+        c.set(java.util.Calendar.HOUR_OF_DAY, 0);
+        c.set(java.util.Calendar.MINUTE, 0);
+        c.set(java.util.Calendar.SECOND, 0);
+        long mid = c.getTimeInMillis() / 1000;
+        final int steps = 160;
+        double[] h = new double[steps + 1];
+        double mn = 1e9, mx = -1e9;
+        for (int i = 0; i <= steps; i++) {
+            h[i] = s.at(mid + (long) (i / (double) steps * 86400));
+            if (!Double.isNaN(h[i])) {
+                mn = Math.min(mn, h[i]);
+                mx = Math.max(mx, h[i]);
+            }
+        }
+        if (mx - mn < 0.05) return;
+        // panel
+        pt.setStyle(Paint.Style.FILL);
+        pt.setColor(0xAA061428);
+        cv.drawRoundRect(new RectF(130, 393, 320, 426), 8, 8, pt);
+        pt.setStyle(Paint.Style.STROKE);
+        pt.setStrokeWidth(1);
+        pt.setColor(0x7850A0C8);
+        cv.drawRoundRect(new RectF(130, 393, 320, 426), 8, 8, pt);
+        // title
+        pt.setStyle(Paint.Style.FILL);
+        pt.setTextAlign(Paint.Align.CENTER);
+        pt.setTypeface(android.graphics.Typeface.create("sans-serif-condensed", android.graphics.Typeface.BOLD));
+        pt.setTextSize(9.5f);
+        pt.setColor(0xFF96D7FF);
+        int idx = p.getInt("tidePlace", -1);
+        String place = idx >= 0 && idx < Tide.NAMES.length ? Tide.NAMES[idx].toUpperCase(java.util.Locale.US) : "TIDE";
+        double ahead = s.at(ns + 1800);
+        String state = Double.isNaN(ahead) ? "" : ahead >= hNow ? " RISING" : " FALLING";
+        cv.drawText("TIDE \u00b7 " + place + "  " + Tide.fmt(hNow) + " m" + state, 225, 402, pt);
+        // curve
+        float x0 = 145, x1 = 305, yTop = 406, yBot = 417;
+        android.graphics.Path line = new android.graphics.Path(), fill = new android.graphics.Path();
+        float lastX = x0;
+        boolean first = true;
+        for (int i = 0; i <= steps; i++) {
+            if (Double.isNaN(h[i])) continue;
+            float x = x0 + (x1 - x0) * i / steps;
+            float y = (float) (yBot - (h[i] - mn) / (mx - mn) * (yBot - yTop));
+            if (first) {
+                line.moveTo(x, y);
+                fill.moveTo(x, yBot + 1);
+                fill.lineTo(x, y);
+                first = false;
+            } else {
+                line.lineTo(x, y);
+                fill.lineTo(x, y);
+            }
+            lastX = x;
+        }
+        fill.lineTo(lastX, yBot + 1);
+        fill.close();
+        pt.setStyle(Paint.Style.FILL);
+        pt.setColor(0x6446A0E0);
+        cv.drawPath(fill, pt);
+        pt.setStyle(Paint.Style.STROKE);
+        pt.setStrokeWidth(1.6f);
+        pt.setColor(0xFF82CDFF);
+        cv.drawPath(line, pt);
+        float nx = x0 + (x1 - x0) * (float) ((ns - mid) / 86400.0);
+        float ny = (float) (yBot - (hNow - mn) / (mx - mn) * (yBot - yTop));
+        pt.setStyle(Paint.Style.FILL);
+        pt.setColor(0xFFFFE682);
+        cv.drawCircle(nx, ny, 2.6f, pt);
+        // next high and low, in the order they come
+        double[] hi = s.next(ns, true), lo = s.next(ns, false);
+        java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("HH:mm", java.util.Locale.US);
+        String a = hi == null ? "" : "H " + f.format(new java.util.Date((long) (hi[0] * 1000)));
+        String b2 = lo == null ? "" : "L " + f.format(new java.util.Date((long) (lo[0] * 1000)));
+        String txt = hi != null && lo != null && lo[0] < hi[0] ? b2 + "    " + a : a + "    " + b2;
+        pt.setTextSize(8.5f);
+        pt.setTypeface(android.graphics.Typeface.create("sans-serif-condensed", android.graphics.Typeface.NORMAL));
+        pt.setColor(0xFFBED7E6);
+        cv.drawText(txt.trim(), 225, 424.5f, pt);
+        pt.setTypeface(null);
+    }
+
     private static void pills(Canvas cv, Paint pt) {
         for (int[] r : new int[][]{{88, 194, 362, 218}, {88, 226, 362, 250}}) {
             pt.setStyle(Paint.Style.FILL);
@@ -269,7 +359,8 @@ public class CompassService extends ComplicationDataSourceService {
         Paint pt = new Paint(Paint.ANTI_ALIAS_FLAG);
         long[] sun = Engine.sunTimes(p, now);
         boolean isDay = sun[0] <= 0 || sun[1] <= sun[0] || (now >= sun[0] && now <= sun[1]);
-        day(b, cv, p, lat, lon, pt, now, !isDay);   // by night the same terrain, darker (no stars or moon)
+        day(b, cv, p, lat, lon, pt, now, !isDay);
+        tide(cv, pt, p, now);   // by night the same terrain, darker (no stars or moon)
         pills(cv, pt);
         double head = Store.d(p, "headDeg", 0);
         double[] fv = Trail.fortVector(p, lat, lon);

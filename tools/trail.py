@@ -183,10 +183,9 @@ data = [
     F('tpres', 304, 339, 12, '#C8D2E1', align='START', width=100, font='barlow_medium', sample='1017 hPa'),
     R('rc', 386, 354, 10, '#82DC8C', 'END', 110, 16, 'W GHATS FOREST'),
     F('tterr', 62, 352, 12, '#F0C878', align='START', width=70, font='barlow_medium', sample='HILLS'),
-    F('trel', 62, 366, 12, '#BED7E1', align='START', width=80, font='barlow_medium', sample='RELIEF 340 m'),
+    F('trel', 62, 366, 12, '#BED7E1', align='START', width=80, font='barlow_medium', sample='REL 340 m'),
     F('tl1', 225, 369, 14, '#FFFFFF', width=300, font='barlow_semibold', sample='SINHAGAD FORT 9 km NW \u00b7 1,312 m'),
     F('tl2', 225, 384, 13, '#78E68C', width=280, font='barlow_medium', sample='STORM LOW \u00b7 RAIN 24h 0 mm'),
-    F('tl3', 225, 398, 12, '#AAE196', width=260, font='barlow_medium', sample='Teak \u00b7 Karvy \u00b7 Jamun \u00b7 Lantana'),
 ]
 
 

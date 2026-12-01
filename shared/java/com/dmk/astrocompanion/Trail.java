@@ -389,7 +389,7 @@ final class Trail {
             String cls = coast ? "COAST" : relief >= 1000 ? "MOUNTAINS" : relief >= 300 ? "HILLS" : relief >= 60 ? "ROLLING"
                     : ground >= 300 ? "PLATEAU" : "PLAINS";
             v.put("tterr", cls);
-            v.put("trel", "RELIEF " + Math.round(relief / 10.0) * 10 + " m");
+            v.put("trel", "REL " + Math.round(relief / 10.0) * 10 + " m");
         }
 
         double dec = Math.toDegrees(Astro.subsolar(now)[0]);
