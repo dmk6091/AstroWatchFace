@@ -233,6 +233,27 @@ public class CompassService extends ComplicationDataSourceService {
         }
     }
 
+    /** Curved text along the top rim: how far the Tropic of Cancer and the equator are. */
+    private static void rimTop(Canvas cv, Paint pt, double lat) {
+        double tc = (23.4366 - lat) * 111.195;      // km to the Tropic of Cancer (+ = it is to the north)
+        double eq = lat * 111.195;                  // km to the equator (+ = it is to the south)
+        String a = "TROPIC OF CANCER " + String.format(java.util.Locale.US, "%,d", Math.round(Math.abs(tc))) + " km " + (tc >= 0 ? "N" : "S");
+        String b = "EQUATOR " + String.format(java.util.Locale.US, "%,d", Math.round(Math.abs(eq))) + " km " + (eq >= 0 ? "S" : "N");
+        String txt = a + "  \u00b7  " + b;
+        pt.setStyle(Paint.Style.FILL);
+        pt.setTypeface(android.graphics.Typeface.create("sans-serif-condensed", android.graphics.Typeface.BOLD));
+        pt.setTextSize(11.5f);
+        pt.setTextAlign(Paint.Align.LEFT);
+        pt.setColor(0xFFFFE6A0);
+        float r = 207f;
+        float len = pt.measureText(txt);
+        float sweep = (float) Math.toDegrees(len / r);
+        android.graphics.Path path = new android.graphics.Path();
+        path.addArc(new RectF(225 - r, 225 - r, 225 + r, 225 + r), -90 - sweep / 2, sweep);
+        cv.drawTextOnPath(txt, path, 0, 0, pt);
+        pt.setTypeface(null);
+    }
+
     /** The tide strip at the bottom: title, today's curve with a dot for now, next high and low times. */
     private static void tide(Canvas cv, Paint pt, SharedPreferences p, long now) {
         Tide.Series s = Tide.Series.load(p);
@@ -360,7 +381,8 @@ public class CompassService extends ComplicationDataSourceService {
         long[] sun = Engine.sunTimes(p, now);
         boolean isDay = sun[0] <= 0 || sun[1] <= sun[0] || (now >= sun[0] && now <= sun[1]);
         day(b, cv, p, lat, lon, pt, now, !isDay);
-        tide(cv, pt, p, now);   // by night the same terrain, darker (no stars or moon)
+        tide(cv, pt, p, now);
+        rimTop(cv, pt, lat);   // by night the same terrain, darker (no stars or moon)
         pills(cv, pt);
         double head = Store.d(p, "headDeg", 0);
         double[] fv = Trail.fortVector(p, lat, lon);
