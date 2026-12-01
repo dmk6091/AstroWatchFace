@@ -66,23 +66,20 @@ public class CompassService extends ComplicationDataSourceService {
 
     // ------------------------------------------------------------ the backdrop
 
-    private static void day(Bitmap b, Canvas cv, SharedPreferences p, double lat, double lon, Paint pt) {
-        int[] px = new int[N * N];
-        for (int y = 0; y < N; y++) {
-            float t = y / (float) (N - 1);
-            int c = 0xFF000000 | ((int) (14 + 10 * t) << 16) | ((int) (34 + 14 * t) << 8) | (int) (46 + 10 * t);
-            for (int x = 0; x < N; x++) px[y * N + x] = c;
-        }
+    private static void day(Bitmap b, Canvas cv, SharedPreferences p, double lat, double lon, Paint pt, long now) {
+        // heights over the whole picture: the real terrain grid, or generic rolling hills until it arrives
+        double[] elev = new double[N * N];
+        double step = 1;
         double[] g = Geo.grid(p);
-        if (g != null) {
+        boolean real = g != null;
+        if (real) {
             double mn = 1e9, mx = -1e9;
             for (double z : g) {
                 mn = Math.min(mn, z);
                 mx = Math.max(mx, z);
             }
-            double step = Math.max(10, Math.round((mx - mn) / 14.0 / 5) * 5);
+            step = Math.max(10, Math.round((mx - mn) / 14.0 / 5) * 5);
             int n = Geo.N;
-            double[] elev = new double[N * N];
             // the map covers +-SPAN degrees over 400 px (200 px each way)
             for (int y = 0; y < N; y++) {
                 double fy = (y - 25) / 400.0 * (n - 1);
@@ -99,28 +96,70 @@ public class CompassService extends ComplicationDataSourceService {
                     elev[y * N + x] = a * (1 - ty) + c * ty;
                 }
             }
-            for (int y = 0; y < N - 1; y++) {
-                for (int x = 0; x < N - 1; x++) {
-                    long k = (long) Math.floor(elev[y * N + x] / step);
-                    long kr = (long) Math.floor(elev[y * N + x + 1] / step), kd = (long) Math.floor(elev[(y + 1) * N + x] / step);
-                    if (k != kr || k != kd) {
-                        boolean major = Math.max(k, Math.max(kr, kd)) % 5 == 0;
-                        int c = major ? 0xFF2C5258 : 0xFF1E3E46;
-                        px[y * N + x] = c;
-                    }
-                }
-            }
         } else {
-            // no terrain yet: generic rolling contours so the face is never bare
             for (int y = 0; y < N; y++) {
                 for (int x = 0; x < N; x++) {
-                    double h = (Math.sin(x / 37.0 + 1.3) * Math.cos(y / 29.0) + 0.6 * Math.sin((x + y) / 23.0 + 2)
+                    elev[y * N + x] = (Math.sin(x / 37.0 + 1.3) * Math.cos(y / 29.0) + 0.6 * Math.sin((x + y) / 23.0 + 2)
                             + 0.5 * Math.cos(x / 17.0 - y / 41.0)) * 4;
-                    if (Math.abs(h - Math.round(h)) < 0.06) px[y * N + x] = 0xFF1E3E46;
                 }
+            }
+            step = 1;
+        }
+        // the sun: hill shading is lit from where it really is
+        double sAz = Astro.sunAzimuth(now, lat, lon), sAlt = Astro.sunAltitude(now, lat, lon);
+        double lAlt = Math.max(18, Math.min(60, sAlt));
+        double az = Math.toRadians(sAz), al = Math.toRadians(lAlt);
+        double lx = Math.sin(az) * Math.cos(al), ly = -Math.cos(az) * Math.cos(al), lz = Math.sin(al);
+        // heights in metres vs 1 px ~ 55 m; generic hills are in "contour units"
+        double scale = real ? 1.0 / 55.0 * 2.5 : 0.35;
+        int[] px = new int[N * N];
+        for (int y = 0; y < N; y++) {
+            float t = y / (float) (N - 1);
+            for (int x = 0; x < N; x++) {
+                int xl = Math.max(0, x - 1), xr = Math.min(N - 1, x + 1), yu = Math.max(0, y - 1), yd = Math.min(N - 1, y + 1);
+                double gx = (elev[y * N + xr] - elev[y * N + xl]) / (xr - xl) * scale;
+                double gy = (elev[yd * N + x] - elev[yu * N + x]) / (yd - yu) * scale;
+                double nl = Math.sqrt(gx * gx + gy * gy + 1);
+                double sh = Math.max(0, Math.min(1, (-gx * lx - gy * ly + lz) / nl));
+                double k = 0.78 + 0.32 * sh;
+                int r = (int) Math.min(255, (14 + 44 * t) * k), gg = (int) Math.min(255, (52 + 76 * t) * k),
+                        bb = (int) Math.min(255, (104 + 74 * t) * k);
+                px[y * N + x] = 0xFF000000 | (r << 16) | (gg << 8) | bb;
+            }
+        }
+        // light contour lines over the shading
+        for (int y = 0; y < N - 1; y++) {
+            for (int x = 0; x < N - 1; x++) {
+                int c;
+                if (real) {
+                    long k = (long) Math.floor(elev[y * N + x] / step);
+                    long kr = (long) Math.floor(elev[y * N + x + 1] / step), kd = (long) Math.floor(elev[(y + 1) * N + x] / step);
+                    if (k == kr && k == kd) continue;
+                    c = Math.max(k, Math.max(kr, kd)) % 5 == 0 ? 0x38 : 0x22;
+                } else {
+                    if (Math.abs(elev[y * N + x] - Math.round(elev[y * N + x])) >= 0.06) continue;
+                    c = 0x22;
+                }
+                int o = px[y * N + x];
+                int r = ((o >> 16) & 255) + (255 - ((o >> 16) & 255)) * c / 255;
+                int gg = ((o >> 8) & 255) + (255 - ((o >> 8) & 255)) * c / 255;
+                int bb = (o & 255) + (255 - (o & 255)) * c / 255;
+                px[y * N + x] = 0xFF000000 | (r << 16) | (gg << 8) | bb;
             }
         }
         b.setPixels(px, 0, N, 0, 0, N, N);
+        // the sun itself, glowing at its real direction (centre = overhead, edge = horizon)
+        if (sAlt > 0) {
+            double r = (90 - sAlt) / 90.0 * 200.0;
+            float sx = px(r, sAz), sy = py(r, sAz);
+            pt.setStyle(Paint.Style.FILL);
+            pt.setShader(new android.graphics.RadialGradient(sx, sy, 38,
+                    new int[]{0xCCFFD878, 0x55FFD878, 0x00FFD878}, new float[]{0f, 0.45f, 1f}, android.graphics.Shader.TileMode.CLAMP));
+            cv.drawCircle(sx, sy, 38, pt);
+            pt.setShader(null);
+            pt.setColor(0xFFFFECAA);
+            cv.drawCircle(sx, sy, 7, pt);
+        }
         // landmarks: the nearest fort and the highest peak, at their true bearing and distance (22 km = 200 px)
         pt.setTextSize(10);
         pt.setTextAlign(Paint.Align.LEFT);
@@ -284,7 +323,7 @@ public class CompassService extends ComplicationDataSourceService {
         Paint pt = new Paint(Paint.ANTI_ALIAS_FLAG);
         long[] sun = Engine.sunTimes(p, now);
         boolean isDay = sun[0] <= 0 || sun[1] <= sun[0] || (now >= sun[0] && now <= sun[1]);
-        if (isDay) day(b, cv, p, lat, lon, pt);
+        if (isDay) day(b, cv, p, lat, lon, pt, now);
         else night(b, cv, now, lat, lon, pt);
         pills(cv, pt);
         double head = Store.d(p, "headDeg", 0);
