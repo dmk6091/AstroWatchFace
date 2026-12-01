@@ -214,10 +214,22 @@ final class Geo {
 
     /** Ecoregion name (RESOLVE Ecoregions 2017, WWF). */
     private static String ecoregion(double lat, double lon) throws Exception {
-        String url = String.format(Locale.US, "https://services.arcgis.com/P3ePLMYs2RVChkJx/ArcGIS/rest/services/Resolve_Ecoregions/"
-                + "FeatureServer/0/query?where=1%%3D1&geometry=%.5f,%.5f&geometryType=esriGeometryPoint&inSR=4326"
-                + "&spatialRel=esriSpatialRelIntersects&outFields=ECO_NAME&returnGeometry=false&f=json", lon, lat);
-        JSONArray f = new JSONObject(Net.get(url)).getJSONArray("features");
+        String here = ecoAt(lat, lon);
+        if (here.isEmpty()) return "";
+        // sanity check: a point far away must NOT give the same answer, otherwise the server ignored the location
+        String far = ecoAt(lat > 0 ? lat - 9 : lat + 9, lon > 0 ? lon - 9 : lon + 9);
+        return here.equals(far) ? "" : here;
+    }
+
+    private static String ecoAt(double lat, double lon) throws Exception {
+        String geom = java.net.URLEncoder.encode(String.format(Locale.US,
+                "{\"x\":%.5f,\"y\":%.5f,\"spatialReference\":{\"wkid\":4326}}", lon, lat), "UTF-8");
+        String url = "https://services.arcgis.com/P3ePLMYs2RVChkJx/ArcGIS/rest/services/Resolve_Ecoregions/FeatureServer/0/query"
+                + "?where=1%3D1&geometry=" + geom + "&geometryType=esriGeometryPoint&inSR=4326"
+                + "&spatialRel=esriSpatialRelIntersects&outFields=ECO_NAME&returnGeometry=false&resultRecordCount=1&f=json";
+        JSONObject o = new JSONObject(Net.get(url));
+        if (o.has("error")) throw new Exception("ecoregion server error");
+        JSONArray f = o.getJSONArray("features");
         return f.length() == 0 ? "" : f.getJSONObject(0).getJSONObject("attributes").optString("ECO_NAME", "");
     }
 
