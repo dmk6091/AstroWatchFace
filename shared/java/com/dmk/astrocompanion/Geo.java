@@ -18,7 +18,7 @@ import java.util.Locale;
 final class Geo {
     private static final long DAY = 86_400_000L;
     /** Bump to make every phone/watch look its place up again (e.g. after a fix to a lookup). */
-    private static final int VER = 3;
+    private static final int VER = 4;
     /** Terrain grid: N x N elevations over +- SPAN degrees around the place. */
     static final int N = 10;
     static final double SPAN = 0.2;
@@ -185,15 +185,14 @@ final class Geo {
         String river = "", peak = "";
         java.util.List<String> n = new java.util.ArrayList<>();
         java.util.List<double[]> r = wd("Q8502", 30, lat, lon, n);
-        double pe = -1;
+        // nearest peak that has a believable elevation (raw Wikidata values can be in feet or wrong)
+        double pd = 1e9;
         for (int i = 0; i < r.size(); i++) {
             double[] v = r.get(i);
-            if (v[2] > pe) {
-                pe = v[2];
-                peak = n.get(i) + "|" + Math.round(v[2]) + "|" + Math.round(v[3]) + String.format(Locale.US, "|%.5f|%.5f", v[0], v[1]);
-            }
+            if (v[2] < 20 || v[2] > 1900 || v[3] >= pd) continue;
+            pd = v[3];
+            peak = n.get(i) + "|" + Math.round(v[2]) + "|" + Math.round(v[3]) + String.format(Locale.US, "|%.5f|%.5f", v[0], v[1]);
         }
-        if (pe <= 0) peak = "";
         try {
             n = new java.util.ArrayList<>();
             r = wd("Q4022", 20, lat, lon, n);
