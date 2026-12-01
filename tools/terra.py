@@ -672,7 +672,7 @@ for n_, w_, a_ in (('tl1', 36, 'C'), ('tl2', 34, 'C'), ('tl3', 34, 'C'), ('tl4',
                    ('tsun', 12, 'L'), ('tmoon', 20, 'L'), ('thead', 4, 'C'), ('thlab', 22, 'C'), ('theat', 14, 'C'), ('tpres', 14, 'L'),
                    ('tloc', 26, 'C'), ('tdist', 16, 'L'), ('triver', 16, 'L'), ('ra', 42, 'C'), ('rb', 42, 'R'), ('rc', 48, 'R'),
                    ('tclim', 16, 'L'), ('tgeo', 50, 'C'), ('tfoot', 16, 'C'), ('twind', 12, 'L'), ('tcloud', 12, 'L'),
-                   ('tvis', 10, 'R'), ('thum', 8, 'L'), ('tdl1', 11, 'L'), ('tdl2', 10, 'L'), ('tmr', 9, 'R'), ('tms', 9, 'R'), ('tterr', 10, 'L'), ('trel', 14, 'L')):
+                   ('tvis', 10, 'R'), ('thum', 8, 'L'), ('tdl1', 11, 'L'), ('tdl2', 10, 'L'), ('tmr', 9, 'R'), ('tms', 9, 'R'), ('tterr', 10, 'L'), ('trel', 14, 'L'), ('tasc', 12, 'R'), ('tdsc', 13, 'R')):
     FIELDS.append((n_, w_, a_))
 import json as _json
 with open(os.path.join(HERE, 'fields.json'), 'w') as _f:

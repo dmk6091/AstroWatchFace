@@ -163,6 +163,8 @@ data = [
     F('tdl1', 78, 108, 12, GOLD, align='START', width=70, font='barlow_medium', sample='DAY 11h07'),
     F('tdl2', 78, 122, 12, MINT, align='START', width=70, font='barlow_medium', sample='+1m12s/day'),
     F('thum', 78, 136, 12, BLUE, align='START', width=70, font='barlow_medium', sample='HUM 61%'),
+    F('tasc', 372, 108, 12, '#7FE0A0', align='END', width=80, font='barlow_medium', sample='ASC +120 m'),
+    F('tdsc', 372, 122, 12, '#FFAA6E', align='END', width=80, font='barlow_medium', sample='DESC -85 m'),
     F('tvis', 372, 136, 12, WHITE, align='END', width=70, font='barlow_medium', sample='VIS 9 km'),
     F('tl4', 376, 162, 11, MINT, align='END', width=110, font='barlow_medium', sample='Kp 2 \u00b7 AQI 126'),
     F('cdn', 225, 176, 14, '#FFB86B', width=220, font='barlow_medium', sample='SUNSET IN 5h 49m'),

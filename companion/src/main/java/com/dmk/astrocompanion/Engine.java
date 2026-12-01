@@ -175,11 +175,12 @@ final class Engine {
             SharedPreferences.Editor e = p.edit();
             long dayKey = day0;
             double mx = Store.d(p, "eMax", alt), mn = Store.d(p, "eMin", alt), gain = Store.d(p, "eGain", 0);
-            double last = Store.d(p, "eLast", alt);
+            double last = Store.d(p, "eLast", alt), loss = Store.d(p, "eLoss", 0);
             if (p.getLong("eDay", 0) != dayKey) {
                 mx = alt;
                 mn = alt;
                 gain = 0;
+                loss = 0;
                 last = alt;
             }
             mx = Math.max(mx, alt);
@@ -188,15 +189,19 @@ final class Engine {
                 gain += alt - last;
                 last = alt;
             } else if (last - alt >= 3) {
+                loss += last - alt;
                 last = alt;
             }
             e.putLong("eDay", dayKey);
             Store.putD(e, "eMax", mx);
             Store.putD(e, "eMin", mn);
             Store.putD(e, "eGain", gain);
+            Store.putD(e, "eLoss", loss);
             Store.putD(e, "eLast", last);
             e.apply();
             v.put("elev", String.valueOf(Math.round(alt)));
+            v.put("tasc", "ASC +" + Math.round(gain) + " m");     // Trail face: climbed / descended today
+            v.put("tdsc", "DESC -" + Math.round(loss) + " m");
             v.put("alt", String.valueOf(Math.round(alt)));
             v.put("gain", "+" + Math.round(gain));
             v.put("emax", String.valueOf(Math.round(mx)));
