@@ -230,7 +230,7 @@ final class Trail {
         v.put("tl3", cut(p.getString("trFlora", ""), 34));
         double kp = Store.d(p, "kp", Double.NaN), aqi = Store.d(p, "aqi", Double.NaN);
         StringBuilder m = new StringBuilder();
-        if (!Double.isNaN(kp)) m.append("Kp ").append(Math.round(kp));
+        // (the Kp space-weather index was removed: no astronomy on this face)
         if (!Double.isNaN(aqi)) m.append(m.length() > 0 ? " · " : "").append("AQI ").append(Math.round(aqi));
         v.put("tl4", m.toString());
         double gust = Store.d(p, "trGust", Double.NaN);

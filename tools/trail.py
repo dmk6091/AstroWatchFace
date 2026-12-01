@@ -163,8 +163,6 @@ data = [
     F('tdl1', 78, 108, 12, GOLD, align='START', width=70, font='barlow_medium', sample='DAY 11h07'),
     F('tdl2', 78, 122, 12, MINT, align='START', width=70, font='barlow_medium', sample='+1m12s/day'),
     F('thum', 78, 136, 12, BLUE, align='START', width=70, font='barlow_medium', sample='HUM 61%'),
-    F('tmr', 372, 108, 12, VIOLET, align='END', width=70, font='barlow_medium', sample='MR 21:14'),
-    F('tms', 372, 122, 12, VIOLET, align='END', width=70, font='barlow_medium', sample='MS 09:02'),
     F('tvis', 372, 136, 12, WHITE, align='END', width=70, font='barlow_medium', sample='VIS 9 km'),
     F('tl4', 376, 162, 11, MINT, align='END', width=110, font='barlow_medium', sample='Kp 2 \u00b7 AQI 126'),
     F('cdn', 225, 176, 14, '#FFB86B', width=220, font='barlow_medium', sample='SUNSET IN 5h 49m'),
@@ -182,8 +180,6 @@ data = [
     F('thead', 225, 285, 13, '#FFFFFF', font='barlow_semibold', width=40, sample='40\u00b0'),
     F('thlab', 225, 328, 12, '#BED7E1', width=160, sample='FACING NE \u00b7 12:08'),
     F('alt', 352, 289, 19, '#FFFFFF', align='START', width=80, font='barlow_semibold', template='%s m', sample='740'),
-    F('tsun', 304, 309, 12, '#FFD666', align='START', width=100, font='barlow_medium', sample='SUN 187\u00b0 S'),
-    F('tmoon', 304, 324, 12, '#C8BEFF', align='START', width=100, font='barlow_medium', sample='MOON 98\u00b0 E \u00b7 73%'),
     F('tpres', 304, 339, 12, '#C8D2E1', align='START', width=100, font='barlow_medium', sample='1017 hPa'),
     R('rc', 386, 354, 10, '#82DC8C', 'END', 110, 16, 'W GHATS FOREST'),
     F('tterr', 62, 352, 12, '#F0C878', align='START', width=70, font='barlow_medium', sample='HILLS'),
@@ -191,7 +187,6 @@ data = [
     F('tl1', 225, 369, 14, '#FFFFFF', width=300, font='barlow_semibold', sample='SINHAGAD FORT 9 km NW \u00b7 1,312 m'),
     F('tl2', 225, 384, 13, '#78E68C', width=280, font='barlow_medium', sample='STORM LOW \u00b7 RAIN 24h 0 mm'),
     F('tl3', 225, 398, 12, '#AAE196', width=260, font='barlow_medium', sample='Teak \u00b7 Karvy \u00b7 Jamun \u00b7 Lantana'),
-    F('tfoot', 225, 412, 12, '#96C8DC', width=120, font='barlow_medium', sample='SUN OVER 21\u00b0S'),
 ]
 
 

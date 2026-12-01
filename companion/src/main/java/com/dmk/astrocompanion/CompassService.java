@@ -66,7 +66,7 @@ public class CompassService extends ComplicationDataSourceService {
 
     // ------------------------------------------------------------ the backdrop
 
-    private static void day(Bitmap b, Canvas cv, SharedPreferences p, double lat, double lon, Paint pt, long now) {
+    private static void day(Bitmap b, Canvas cv, SharedPreferences p, double lat, double lon, Paint pt, long now, boolean dark) {
         // heights over the whole picture: the real terrain grid, or generic rolling hills until it arrives
         double[] elev = new double[N * N];
         double step = 1;
@@ -124,6 +124,11 @@ public class CompassService extends ComplicationDataSourceService {
                 double k = 0.78 + 0.32 * sh;
                 int r = (int) Math.min(255, (14 + 44 * t) * k), gg = (int) Math.min(255, (52 + 76 * t) * k),
                         bb = (int) Math.min(255, (104 + 74 * t) * k);
+                if (dark) {
+                    r = r * 22 / 100;
+                    gg = gg * 22 / 100;
+                    bb = bb * 30 / 100;
+                }
                 px[y * N + x] = 0xFF000000 | (r << 16) | (gg << 8) | bb;
             }
         }
@@ -148,18 +153,6 @@ public class CompassService extends ComplicationDataSourceService {
             }
         }
         b.setPixels(px, 0, N, 0, 0, N, N);
-        // the sun itself, glowing at its real direction (centre = overhead, edge = horizon)
-        if (sAlt > 0) {
-            double r = (90 - sAlt) / 90.0 * 200.0;
-            float sx = px(r, sAz), sy = py(r, sAz);
-            pt.setStyle(Paint.Style.FILL);
-            pt.setShader(new android.graphics.RadialGradient(sx, sy, 38,
-                    new int[]{0xCCFFD878, 0x55FFD878, 0x00FFD878}, new float[]{0f, 0.45f, 1f}, android.graphics.Shader.TileMode.CLAMP));
-            cv.drawCircle(sx, sy, 38, pt);
-            pt.setShader(null);
-            pt.setColor(0xFFFFECAA);
-            cv.drawCircle(sx, sy, 7, pt);
-        }
         // landmarks: the nearest fort and the highest peak, at their true bearing and distance (22 km = 200 px)
         pt.setTextSize(10);
         pt.setTextAlign(Paint.Align.LEFT);
@@ -276,8 +269,7 @@ public class CompassService extends ComplicationDataSourceService {
         Paint pt = new Paint(Paint.ANTI_ALIAS_FLAG);
         long[] sun = Engine.sunTimes(p, now);
         boolean isDay = sun[0] <= 0 || sun[1] <= sun[0] || (now >= sun[0] && now <= sun[1]);
-        if (isDay) day(b, cv, p, lat, lon, pt, now);
-        else night(b, cv, now, lat, lon, pt);
+        day(b, cv, p, lat, lon, pt, now, !isDay);   // by night the same terrain, darker (no stars or moon)
         pills(cv, pt);
         double head = Store.d(p, "headDeg", 0);
         double[] fv = Trail.fortVector(p, lat, lon);
