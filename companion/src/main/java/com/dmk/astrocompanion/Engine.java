@@ -176,7 +176,11 @@ final class Engine {
             long dayKey = day0;
             double mx = Store.d(p, "eMax", alt), mn = Store.d(p, "eMin", alt), gain = Store.d(p, "eGain", 0);
             double last = Store.d(p, "eLast", alt), loss = Store.d(p, "eLoss", 0);
-            if (p.getLong("eDay", 0) != dayKey) {
+            // the pressure reference (sea-level pressure) changes when the weather data refreshes: that moves the
+            // calculated height by tens of metres without anyone climbing, so rebase instead of counting it
+            double refNow = Double.isNaN(hpa) ? Double.NaN : Math.round((Double.isNaN(msl) || now - p.getLong("wTime", 0) > 6 * 3600_000L ? 1013.25 : msl) * 10) / 10.0;
+            boolean rebase = p.getInt("eVer", 0) != 2 || Math.abs(Store.d(p, "eRef", refNow) - refNow) > 0.05;
+            if (p.getLong("eDay", 0) != dayKey || p.getInt("eVer", 0) != 2) {
                 mx = alt;
                 mn = alt;
                 gain = 0;
@@ -185,14 +189,17 @@ final class Engine {
             }
             mx = Math.max(mx, alt);
             mn = Math.min(mn, alt);
-            if (alt - last >= 3) {      // ignore barometer noise below 3 m
+            if (rebase) {
+                last = alt;
+            } else if (alt - last >= 3) {      // ignore barometer noise below 3 m
                 gain += alt - last;
                 last = alt;
             } else if (last - alt >= 3) {
                 loss += last - alt;
                 last = alt;
             }
-            e.putLong("eDay", dayKey);
+            e.putLong("eDay", dayKey).putInt("eVer", 2);
+            Store.putD(e, "eRef", Double.isNaN(refNow) ? Store.d(p, "eRef", 0) : refNow);
             Store.putD(e, "eMax", mx);
             Store.putD(e, "eMin", mn);
             Store.putD(e, "eGain", gain);
