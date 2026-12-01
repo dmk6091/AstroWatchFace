@@ -18,7 +18,7 @@ import java.util.Locale;
 final class Geo {
     private static final long DAY = 86_400_000L;
     /** Bump to make every phone/watch look its place up again (e.g. after a fix to a lookup). */
-    private static final int VER = 5;
+    private static final int VER = 6;
     /** Terrain grid: N x N elevations over +- SPAN degrees around the place. */
     static final int N = 10;
     static final double SPAN = 0.2;
@@ -324,12 +324,7 @@ final class Geo {
 
     /** Ecoregion name (RESOLVE Ecoregions 2017, WWF). */
     private static String ecoregion(double lat, double lon) {
-        try {
-            String r = ecoOnline(lat, lon);
-            if (!r.isEmpty()) return r;
-        } catch (Throwable t) {
-            Log.w(Store.TAG, "geo eco online: " + t);
-        }
+        // the online lookup answered "Narmada Valley" for Pune, so the built-in table is used instead
         return ecoOffline(lat, lon);
     }
 
