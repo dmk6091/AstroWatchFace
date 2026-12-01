@@ -18,7 +18,7 @@ import java.util.Locale;
 final class Geo {
     private static final long DAY = 86_400_000L;
     /** Bump to make every phone/watch look its place up again (e.g. after a fix to a lookup). */
-    private static final int VER = 4;
+    private static final int VER = 5;
     /** Terrain grid: N x N elevations over +- SPAN degrees around the place. */
     static final int N = 10;
     static final double SPAN = 0.2;
@@ -243,8 +243,10 @@ final class Geo {
                 + "way[\"waterway\"~\"^(river|stream)$\"][\"name\"](around:15000,%1$.4f,%2$.4f);"
                 + "node[\"natural\"=\"peak\"][\"name\"][\"ele\"](around:30000,%1$.4f,%2$.4f););out center tags 250;", lat, lon);
         JSONArray els = new JSONObject(Grid.overpass(q)).getJSONArray("elements");
-        String river = "", peak = "";
-        double rd = 1e9, pe = -1;
+        String river = "";
+        double rd = 1e9;
+        java.util.List<double[]> pks = new java.util.ArrayList<>();
+        java.util.List<String> pn = new java.util.ArrayList<>();
         for (int i = 0; i < els.length(); i++) {
             JSONObject o = els.getJSONObject(i);
             JSONObject tg = o.optJSONObject("tags");
@@ -266,12 +268,22 @@ final class Geo {
                 } catch (Exception ex) {
                     continue;
                 }
-                if (ele > pe) {
-                    pe = ele;
-                    peak = nm(tg) + "|" + Math.round(ele) + "|" + String.format(Locale.US, "%.0f", Quakes.km(c[0], c[1], lat, lon))
-                            + String.format(Locale.US, "|%.5f|%.5f", c[0], c[1]);
-                }
+                pks.add(new double[]{ele, c[0], c[1], Quakes.km(c[0], c[1], lat, lon)});
+                pn.add(nm(tg));
             }
+        }
+        // highest named peak, but ignore a lone mistagged outlier (e.g. 2,600 m among peaks of ~1,100 m)
+        java.util.List<Double> es = new java.util.ArrayList<>();
+        for (double[] v : pks) es.add(v[0]);
+        java.util.Collections.sort(es, java.util.Collections.reverseOrder());
+        double cap = es.size() >= 3 && es.get(0) > 1.4 * es.get(1) ? es.get(1) : 1e9;
+        String peak = "";
+        double pe = -1;
+        for (int i = 0; i < pks.size(); i++) {
+            double[] v = pks.get(i);
+            if (v[0] > cap || v[0] <= pe) continue;
+            pe = v[0];
+            peak = pn.get(i) + "|" + Math.round(v[0]) + "|" + Math.round(v[3]) + String.format(Locale.US, "|%.5f|%.5f", v[1], v[2]);
         }
         e.putString("gRiver", river).putString("gPeak", peak);
     }
