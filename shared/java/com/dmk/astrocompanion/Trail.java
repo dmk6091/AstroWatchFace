@@ -375,6 +375,23 @@ final class Trail {
         }
         v.put("tgeo", g.toString());
 
+        // terrain class and local relief (highest minus lowest ground within ~20 km) from the terrain map
+        double[] grid = Geo.grid(p);
+        if (grid != null) {
+            double mn = 1e9, mx = -1e9;
+            for (double z : grid) {
+                mn = Math.min(mn, z);
+                mx = Math.max(mx, z);
+            }
+            double relief = mx - mn, ground = Store.d(p, "ground", (mx + mn) / 2);
+            String[] sea5 = split(p.getString("gSea", ""));
+            boolean coast = sea5.length == 2 && Double.parseDouble(sea5[0]) < 5;
+            String cls = coast ? "COAST" : relief >= 1000 ? "MOUNTAINS" : relief >= 300 ? "HILLS" : relief >= 60 ? "ROLLING"
+                    : ground >= 300 ? "PLATEAU" : "PLAINS";
+            v.put("tterr", cls);
+            v.put("trel", "RELIEF " + Math.round(relief / 10.0) * 10 + " m");
+        }
+
         double dec = Math.toDegrees(Astro.subsolar(now)[0]);
         v.put("tfoot", "SUN OVER " + Math.round(Math.abs(dec)) + "°" + (dec >= 0 ? "N" : "S"));
 
