@@ -263,50 +263,7 @@ public class CompassService extends ComplicationDataSourceService {
 
     private static void rings(Canvas cv, Paint pt, SharedPreferences p, long now, long[] sun, boolean isDay, double head,
                               double fortBearing) {
-        pt.setStyle(Paint.Style.STROKE);
-        pt.setStrokeCap(Paint.Cap.ROUND);
-        // daylight on the 24 h dial (midnight at the top, noon at the bottom), r = 208
-        RectF box = new RectF(N / 2f - 208, N / 2f - 208, N / 2f + 208, N / 2f + 208);
-        pt.setStrokeWidth(4);
-        if (sun[0] > 0 && sun[1] > sun[0]) {
-            float a0 = (float) dial(sun[0]), a1 = (float) dial(sun[1]);
-            float sweep = (a1 - a0 + 360) % 360;
-            pt.setColor(0xFF46463C);
-            cv.drawArc(box, a0 - 90, sweep, false, pt);
-            if (now > sun[0]) {
-                float done = (float) Math.min(sweep, (dial(now) - a0 + 360) % 360);
-                pt.setColor(0xFFF5BE46);
-                cv.drawArc(box, a0 - 90, done, false, pt);
-            }
-            pt.setStyle(Paint.Style.FILL);
-            pt.setColor(0xFFFF8C28);
-            double g = dial(sun[1] - 46 * 60_000L);
-            cv.drawCircle(px(208, g), py(208, g), 3, pt);
-        } else {
-            pt.setColor(0xFF46463C);
-            cv.drawArc(box, 0, 360, false, pt);
-        }
-        pt.setStyle(Paint.Style.FILL);
-        pt.setColor(isDay ? 0xFFFFE678 : 0xFF6E82B4);
-        double sd = dial(now);
-        cv.drawCircle(px(208, sd), py(208, sd), 6, pt);
-        // rain chance for the next 12 hours: ticks pointing inward from r = 196, one per hour (15 degrees)
-        String[] tk = p.getString("trTicks", "").split(",");
-        pt.setStyle(Paint.Style.STROKE);
-        pt.setStrokeWidth(3);
-        pt.setColor(0xFF6EAAFF);
-        for (int i = 0; i < tk.length && i < 12; i++) {
-            int pr;
-            try {
-                pr = Integer.parseInt(tk[i].trim());
-            } catch (Exception e) {
-                continue;
-            }
-            if (pr < 10) continue;
-            double a = sd + i * 15 + 7.5;
-            double len = 2 + pr / 12.0;
-            cv.drawLine(px(196, a), py(196, a), px(196 - len, a), py(196 - len, a), pt);
-        }
+        // (the 24 h daylight dial and the rain ticks were removed on request)
         // north (red) and the fort's direction (gold), on the outer edge
         pt.setStyle(Paint.Style.FILL);
         pt.setColor(0xFFFF4040);
