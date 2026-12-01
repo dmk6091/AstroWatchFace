@@ -264,14 +264,7 @@ public class CompassService extends ComplicationDataSourceService {
     private static void rings(Canvas cv, Paint pt, SharedPreferences p, long now, long[] sun, boolean isDay, double head,
                               double fortBearing) {
         // (the 24 h daylight dial and the rain ticks were removed on request)
-        // north (red) and the fort's direction (gold), on the outer edge
-        pt.setStyle(Paint.Style.FILL);
-        pt.setColor(0xFFFF4040);
-        cv.drawCircle(px(214, -head), py(214, -head), 5.5f, pt);
-        if (!Double.isNaN(fortBearing)) {
-            pt.setColor(0xFFFFD25A);
-            cv.drawCircle(px(214, fortBearing - head), py(214, fortBearing - head), 4.5f, pt);
-        }
+        // (the north and fort dots were removed on request: the rim is kept free for text)
     }
 
     /** The newest backdrop picture, kept for the phone's live preview. */
