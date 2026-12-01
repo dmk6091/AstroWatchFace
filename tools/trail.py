@@ -125,8 +125,6 @@ def ring(end, color, thick, expr=None):
 
 ICE, GREEN, SOFT = '#96CDEB', '#78DC82', '#8C96A5'
 active = [
-    ring(360, '#283C42', 6),
-    ring(360, GREEN, 6, STEPS_END),
     T(225, 48, '%s%s', ['[BATTERY_PERCENT]', '"%"'], size=11, color=GREEN, font='barlow_medium', width=60, launch='BATTERY_STATUS', sample=['98', '%']),
     T(225, 63, '%s  %s %s', [DOW, '[DAY]', MON], size=20, color=ICE, font='barlow_semibold', width=220, launch='CALENDAR', sample=['SUN', '29', 'NOV']),
     ('<DigitalClock x="115" y="85" width="220" height="87"><TimeText x="0" y="0" width="220" height="87" format="hh:mm" '
