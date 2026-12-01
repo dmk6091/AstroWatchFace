@@ -167,6 +167,8 @@ data = [
     F('tdsc', 372, 122, 12, '#FFAA6E', align='END', width=80, font='barlow_medium', sample='DESC -85 m'),
     F('tvis', 372, 136, 12, WHITE, align='END', width=70, font='barlow_medium', sample='VIS 9 km'),
     F('tl4', 376, 162, 11, MINT, align='END', width=110, font='barlow_medium', sample='Kp 2 \u00b7 AQI 126'),
+    F('te1', 160, 170, 12, '#78E68C', align='END', width=90, font='barlow_medium', sample='N W GHATS'),
+    F('te2', 160, 183, 12, '#78E68C', align='END', width=90, font='barlow_medium', sample='FOREST'),
     F('cdn', 225, 176, 14, '#FFB86B', width=220, font='barlow_medium', sample='SUNSET IN 5h 49m'),
     F('srise', 48, 236, 13, '#FFBE78', sample='06:49', width=44),
     F('sset', 402, 236, 13, '#FF966E', sample='17:56', width=44),

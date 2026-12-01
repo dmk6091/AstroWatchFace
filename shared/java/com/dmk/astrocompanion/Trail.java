@@ -363,7 +363,12 @@ final class Trail {
         }
         v.put("rb", rot(b, 14, 'R'));
         String eco = p.getString("gEco", "");
-        if (!eco.isEmpty()) c.add(ecoShort(eco));
+        if (!eco.isEmpty()) {
+            String es = ecoShort(eco);
+            int cut = es.length() > 10 ? es.lastIndexOf(' ', 10) : -1;
+            v.put("te1", cut > 0 ? es.substring(0, cut) : es);
+            v.put("te2", cut > 0 ? es.substring(cut + 1) : "");
+        }
         String[] he = split(p.getString("gHer", ""));
         if (he.length == 3) c.add(("C".equals(he[2]) ? "CAVES " : "HERITAGE ") + he[1] + " km");
         String[] sa = split(p.getString("gSan", ""));
