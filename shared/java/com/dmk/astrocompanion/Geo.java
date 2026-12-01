@@ -50,7 +50,13 @@ final class Geo {
             ok++;
         } catch (Throwable t) {
             Log.w(Store.TAG, "geo osm1: " + t);
-            bad++;
+            try {
+                wikiNature(e, lat, lon);
+                ok++;
+            } catch (Throwable t2) {
+                Log.w(Store.TAG, "geo wiki1: " + t2);
+                bad++;
+            }
             osm = false;
         }
         try {
@@ -58,7 +64,13 @@ final class Geo {
             ok++;
         } catch (Throwable t) {
             Log.w(Store.TAG, "geo osm2: " + t);
-            bad++;
+            try {
+                wikiHeritage(e, lat, lon);
+                ok++;
+            } catch (Throwable t2) {
+                Log.w(Store.TAG, "geo wiki2: " + t2);
+                bad++;
+            }
             osm = false;
         }
         try {
@@ -139,6 +151,91 @@ final class Geo {
 
     private static String nm(JSONObject tg) {
         return tg.optString("name:en", tg.optString("name", "")).replace('|', ' ');
+    }
+
+
+    /** Wikidata rows (name, lat, lon, elevation) of a class within radius km. */
+    private static java.util.List<double[]> wd(String cls, int km, double lat, double lon, java.util.List<String> names) throws Exception {
+        String q = String.format(Locale.US, "SELECT ?itemLabel ?loc ?ele WHERE { SERVICE wikibase:around { ?item wdt:P625 ?loc . "
+                + "bd:serviceParam wikibase:center \"Point(%.5f %.5f)\"^^geo:wktLiteral . bd:serviceParam wikibase:radius \"%d\" . } "
+                + "?item wdt:P31/wdt:P279* wd:%s . OPTIONAL { ?item wdt:P2044 ?ele . } "
+                + "SERVICE wikibase:label { bd:serviceParam wikibase:language \"en\" . } } LIMIT 150", lon, lat, km, cls);
+        JSONArray rows = new JSONObject(Net.get("https://query.wikidata.org/sparql?format=json&query=" + Geo.enc(q)))
+                .getJSONObject("results").getJSONArray("bindings");
+        java.util.List<double[]> out = new java.util.ArrayList<>();
+        for (int i = 0; i < rows.length(); i++) {
+            JSONObject r = rows.getJSONObject(i);
+            String name = r.getJSONObject("itemLabel").optString("value", "").replace('|', ' ');
+            if (name.isEmpty() || name.matches("Q\\d+")) continue;
+            String w = r.getJSONObject("loc").optString("value", "");
+            int o = w.indexOf('('), c = w.indexOf(')');
+            if (o < 0 || c < o) continue;
+            String[] xy = w.substring(o + 1, c).trim().split("\\s+");
+            if (xy.length != 2) continue;
+            double la = Double.parseDouble(xy[1]), lo = Double.parseDouble(xy[0]);
+            double ele = r.has("ele") ? Double.parseDouble(r.getJSONObject("ele").optString("value", "0")) : 0;
+            out.add(new double[]{la, lo, ele, Quakes.km(la, lo, lat, lon)});
+            names.add(name);
+        }
+        return out;
+    }
+
+    /** Fallback for river and peak when the map server is down. */
+    private static void wikiNature(SharedPreferences.Editor e, double lat, double lon) throws Exception {
+        String river = "", peak = "";
+        java.util.List<String> n = new java.util.ArrayList<>();
+        java.util.List<double[]> r = wd("Q8502", 30, lat, lon, n);
+        double pe = -1;
+        for (int i = 0; i < r.size(); i++) {
+            double[] v = r.get(i);
+            if (v[2] > pe) {
+                pe = v[2];
+                peak = n.get(i) + "|" + Math.round(v[2]) + "|" + Math.round(v[3]) + String.format(Locale.US, "|%.5f|%.5f", v[0], v[1]);
+            }
+        }
+        if (pe <= 0) peak = "";
+        try {
+            n = new java.util.ArrayList<>();
+            r = wd("Q4022", 20, lat, lon, n);
+            double rd = 1e9;
+            for (int i = 0; i < r.size(); i++) {
+                if (r.get(i)[3] < rd) {
+                    rd = r.get(i)[3];
+                    river = n.get(i) + "|" + String.format(Locale.US, "%.1f", rd);
+                }
+            }
+        } catch (Throwable t) {
+            Log.w(Store.TAG, "geo wiki river: " + t);
+        }
+        e.putString("gRiver", river).putString("gPeak", peak);
+    }
+
+    /** Fallback for cave and sanctuary when the map server is down. */
+    private static void wikiHeritage(SharedPreferences.Editor e, double lat, double lon) throws Exception {
+        String her = "", san = "";
+        java.util.List<String> n = new java.util.ArrayList<>();
+        java.util.List<double[]> r = wd("Q35509", 40, lat, lon, n);
+        double hd = 1e9;
+        for (int i = 0; i < r.size(); i++) {
+            if (r.get(i)[3] < hd) {
+                hd = r.get(i)[3];
+                her = n.get(i) + "|" + Math.round(hd) + "|C";
+            }
+        }
+        try {
+            n = new java.util.ArrayList<>();
+            r = wd("Q473972", 60, lat, lon, n);
+            double sd = 1e9;
+            for (int i = 0; i < r.size(); i++) {
+                if (r.get(i)[3] < sd) {
+                    sd = r.get(i)[3];
+                    san = n.get(i) + "|" + Math.round(sd);
+                }
+            }
+        } catch (Throwable t) {
+            Log.w(Store.TAG, "geo wiki san: " + t);
+        }
+        e.putString("gHer", her).putString("gSan", san);
     }
 
     /** Nearest named river and the highest named peak. */
