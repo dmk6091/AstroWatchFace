@@ -338,7 +338,7 @@ final class Trail {
         String[] pk = split(p.getString("gPeak", ""));
         if (pk.length >= 3) {
             long pe = Long.parseLong(pk[1]);
-            String suf = pk[2] + " km"; // source elevations are unreliable (feet / mistagged), so show distance only
+            String suf = pe > 0 ? String.format(Locale.US, "%,d", pe) + " m" : pk[2] + " km"; // height from the terrain model; distance if unavailable
             String pn = pk[0].toUpperCase(Locale.US).replaceAll("^(MOUNT|MT\\.?) ", "");
             int room = 13 - suf.length();
             a.add((pn.length() > room ? pn.substring(0, Math.max(room, 3)) : pn) + " " + suf);

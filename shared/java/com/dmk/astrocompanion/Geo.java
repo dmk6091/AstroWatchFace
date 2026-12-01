@@ -18,7 +18,7 @@ import java.util.Locale;
 final class Geo {
     private static final long DAY = 86_400_000L;
     /** Bump to make every phone/watch look its place up again (e.g. after a fix to a lookup). */
-    private static final int VER = 7;
+    private static final int VER = 8;
     /** Terrain grid: N x N elevations over +- SPAN degrees around the place. */
     static final int N = 10;
     static final double SPAN = 0.2;
@@ -180,6 +180,23 @@ final class Geo {
         return out;
     }
 
+
+    /** Replace a peak's (unreliable) tagged elevation with the terrain model's height at its position. */
+    private static String peakDem(String peak) {
+        String[] f = peak.split("\\|", -1);
+        if (f.length < 5) return peak;
+        try {
+            String url = "https://api.open-meteo.com/v1/elevation?latitude=" + f[3] + "&longitude=" + f[4];
+            double z = new JSONObject(Net.get(url)).getJSONArray("elevation").getDouble(0);
+            f[1] = String.valueOf(Math.round(z));
+            return String.join("|", f);
+        } catch (Throwable t) {
+            Log.w(Store.TAG, "geo peak dem: " + t);
+            f[1] = "0";
+            return String.join("|", f);
+        }
+    }
+
     /** Fallback for river and peak when the map server is down. */
     private static void wikiNature(SharedPreferences.Editor e, double lat, double lon) throws Exception {
         String river = "", peak = "";
@@ -206,7 +223,7 @@ final class Geo {
         } catch (Throwable t) {
             Log.w(Store.TAG, "geo wiki river: " + t);
         }
-        e.putString("gRiver", river).putString("gPeak", peak);
+        e.putString("gRiver", river).putString("gPeak", peakDem(peak));
     }
 
     /** Fallback for cave and sanctuary when the map server is down. */
@@ -282,7 +299,7 @@ final class Geo {
             peak = pn.get(i) + "|" + Math.round(v[0] > 0 && v[0] <= 8900 ? v[0] : 0) + "|" + Math.round(v[3])
                     + String.format(Locale.US, "|%.5f|%.5f", v[1], v[2]);
         }
-        e.putString("gRiver", river).putString("gPeak", peak);
+        e.putString("gRiver", river).putString("gPeak", peakDem(peak));
     }
 
     /** Nearest heritage site (caves, forts, temples) and nearest nature reserve. */
