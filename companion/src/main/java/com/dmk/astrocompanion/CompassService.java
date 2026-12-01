@@ -317,6 +317,9 @@ public class CompassService extends ComplicationDataSourceService {
         }
     }
 
+    /** The newest backdrop picture, kept for the phone's live preview. */
+    static volatile byte[] lastPng;
+
     static android.graphics.drawable.Icon render(SharedPreferences p, long now, double lat, double lon) {
         Bitmap b = Bitmap.createBitmap(N, N, Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(b);
@@ -332,6 +335,7 @@ public class CompassService extends ComplicationDataSourceService {
         java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
         b.compress(Bitmap.CompressFormat.PNG, 100, out);
         byte[] data = out.toByteArray();
+        lastPng = data;
         return android.graphics.drawable.Icon.createWithData(data, 0, data.length);
     }
 
@@ -346,6 +350,15 @@ public class CompassService extends ComplicationDataSourceService {
                 SharedPreferences p = Store.p(this);
                 double lat = Store.d(p, "lat", Engine.FALLBACK_LAT), lon = Store.d(p, "lon", Engine.FALLBACK_LON);
                 data = TideGraphService.image(type, render(p, System.currentTimeMillis(), lat, lon), "Terrain, sky and bezel rings");
+                try {
+                    byte[] png = lastPng;
+                    if (png != null) {
+                        java.io.FileOutputStream fo = new java.io.FileOutputStream(new java.io.File(getFilesDir(), "trailbg.png"));
+                        fo.write(png);
+                        fo.close();
+                    }
+                } catch (Throwable ignored) {
+                }
             }
         } catch (Throwable t) {
             Log.w(Engine.TAG, "compass: " + t);

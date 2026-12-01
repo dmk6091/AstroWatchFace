@@ -174,6 +174,22 @@ public class WatchLink extends WearableListenerService {
                 r.getDataMap().putInt(Link.K_BATT, lv < 0 ? -1 : Math.round(lv * 100f / Math.max(1, sc)));
                 r.getDataMap().putBoolean(Link.K_CHG, bi.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0) != 0);
             }
+            // live preview on the phone: exactly what the face shows (data text + backdrop picture)
+            r.getDataMap().putString(Link.K_PACKED, p.getString("lastPacked", ""));
+            r.getDataMap().putString(Link.K_TEMP, Double.isNaN(Store.d(p, "temp", Double.NaN)) ? "--"
+                    : String.valueOf(Math.round(Store.d(p, "temp", 0))));
+            try {
+                File bgf = new File(c.getFilesDir(), "trailbg.png");
+                if (bgf.exists() && bgf.length() < 400_000) {
+                    byte[] bb = new byte[(int) bgf.length()];
+                    java.io.FileInputStream fi = new java.io.FileInputStream(bgf);
+                    int off = 0, n;
+                    while (off < bb.length && (n = fi.read(bb, off, bb.length - off)) > 0) off += n;
+                    fi.close();
+                    r.getDataMap().putAsset(Link.K_BG, com.google.android.gms.wearable.Asset.createFromBytes(bb));
+                }
+            } catch (Throwable ignored) {
+            }
             Wearable.getDataClient(c).putDataItem(r.asPutDataRequest().setUrgent());
         } catch (Throwable t) {
             Log.w(Store.TAG, "publish: " + t);

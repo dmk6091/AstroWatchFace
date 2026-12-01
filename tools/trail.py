@@ -66,6 +66,7 @@ bg.save(os.path.join(ART, 'bg.png'))
 # ---------------------------------------------------------------- xml
 SAMPLE = {}
 PREVIEW = []
+LAYOUT = []   # text items for the phone's live copy of the face
 
 
 def q(s):
@@ -91,6 +92,8 @@ def T(x, y, template, params=(), size=20, color='#FFFFFF', font='barlow_sc_semib
 
 def F(name, x, y, size, color, align='CENTER', width=None, font='barlow_sc_semibold', template='%s', sample=''):
     w, o = FIELDS[name]
+    LAYOUT.append(dict(off=o, w=w, x=x, y=y, size=13 if size <= 12 else size, color=color, align=align, font=font,
+                       tpl=template, slot=-1))
     expr = 'subText([COMPLICATION.TEXT], %d, %d)' % (o, o + w)
     return T(x, y, template, [expr], size=size, color=color, font=font, align=align, width=width or w * size * 0.6,
              sample=[sample])
@@ -147,6 +150,8 @@ def R(name, x, y, size, color, align, width, slotw, sample):
     w, o = FIELDS[name]
     out = []
     for i in range(3):
+        LAYOUT.append(dict(off=o + slotw * i, w=slotw, x=x, y=y, size=13 if size <= 12 else size, color=color, align=align,
+                           font='barlow_medium', tpl='%s', slot=i))
         cond = SLOTS[i].replace('S', '[SECOND]')
         pre = '<Transform target="alpha" value=%s/>' % q('%s ? 255 : 0' % cond)
         expr = 'subText([COMPLICATION.TEXT], %d, %d)' % (o + slotw * i, o + slotw * (i + 1))
@@ -244,3 +249,9 @@ pd.arc(box, -90, -90 + 360 * 0.842, fill=(120, 220, 130), width=6 * SS)
 prev = prev.resize((W, W), Image.LANCZOS)
 prev.save(os.path.join(ART, 'preview.png'))
 print('ok')
+
+# ---------------------------------------------------------------- layout for the phone app's live preview
+ASSETS = os.path.join(HERE, '..', 'phone', 'src', 'main', 'assets')
+os.makedirs(ASSETS, exist_ok=True)
+with open(os.path.join(ASSETS, 'trail_layout.json'), 'w') as f:
+    json.dump(LAYOUT, f, separators=(',', ':'))

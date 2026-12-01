@@ -67,6 +67,8 @@ public class MainActivity extends Activity {
     // watch link
     private volatile List<Node> nodes = new ArrayList<>();
     private volatile DataMap watch;
+    private volatile Bitmap faceBg;
+    private volatile long faceBgAt;
     private volatile String linkNote = "";
     private volatile String sendNote = "";
     private volatile String phoneNote = "";
@@ -78,6 +80,7 @@ public class MainActivity extends Activity {
             DataItem it = ev.getDataItem();
             if (ev.getType() == DataEvent.TYPE_CHANGED && Link.STATUS.equals(it.getUri().getPath())) {
                 watch = DataMapItem.fromDataItem(it).getDataMap();
+                loadFaceBg();
             }
         }
         runOnUiThread(() -> {
@@ -712,6 +715,37 @@ public class MainActivity extends Activity {
 
     // ------------------------------------------------------------ tab 2: Watch
 
+    /** The watch's backdrop picture for the live preview (an Asset in the status item). Off the main thread. */
+    private void loadFaceBg() {
+        final DataMap w = watch;
+        if (w == null || !w.containsKey(Link.K_BG) || w.getLong(Link.K_TIME) == faceBgAt) return;
+        new Thread(() -> {
+            try {
+                com.google.android.gms.wearable.DataClient.GetFdForAssetResponse r =
+                        Tasks.await(Wearable.getDataClient(this).getFdForAsset(w.getAsset(Link.K_BG)), 15, TimeUnit.SECONDS);
+                try (java.io.InputStream in = r.getInputStream()) {
+                    Bitmap bm = android.graphics.BitmapFactory.decodeStream(in);
+                    if (bm != null) {
+                        faceBg = bm;
+                        faceBgAt = w.getLong(Link.K_TIME);
+                        runOnUiThread(() -> {
+                            if (tab == 1) render();
+                        });
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+        }).start();
+    }
+
+    private LiveFace liveFace(int sizePx) {
+        LiveFace lf = new LiveFace(this, ui.med, ui.semi, ui.cond);
+        DataMap w = watch;
+        lf.set(faceBg, w == null ? "" : w.getString(Link.K_PACKED, ""), w == null ? "--" : w.getString(Link.K_TEMP, "--"),
+                w == null ? -1 : w.getInt(Link.K_BATT, -1));
+        return lf;
+    }
+
     /** Connected watches and the latest status they published. Off the main thread. */
     private void loadWatch() {
         new Thread(() -> {
@@ -727,6 +761,7 @@ public class MainActivity extends Activity {
                 } finally {
                     buf.release();
                 }
+                loadFaceBg();
                 linkNote = "";
                 send(Link.STATUS_REQ, "");
             } catch (Throwable t) {
@@ -825,10 +860,25 @@ public class MainActivity extends Activity {
         // status
         LinearLayout c = ui.card(content);
         LinearLayout r = ui.row(c);
-        ImageView pv = new ImageView(this);
-        pv.setImageResource(R.drawable.watch_preview);
-        pv.setClipToOutline(true);
-        pv.setBackground(Ui.dot(Color.BLACK, ui.dp(110), false));
+        boolean live = w != null && faceBg != null && !w.getString(Link.K_PACKED, "").isEmpty();
+        View pv;
+        if (live) {
+            pv = liveFace(ui.dp(110));
+            // tap: a big version (screenshot-friendly)
+            pv.setOnClickListener(v -> {
+                android.app.Dialog d = new android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+                LiveFace big = liveFace(0);
+                big.setOnClickListener(x -> d.dismiss());
+                d.setContentView(big);
+                d.show();
+            });
+        } else {
+            ImageView iv = new ImageView(this);
+            iv.setImageResource(R.drawable.watch_preview);
+            iv.setClipToOutline(true);
+            iv.setBackground(Ui.dot(Color.BLACK, ui.dp(110), false));
+            pv = iv;
+        }
         r.addView(pv, new LinearLayout.LayoutParams(ui.dp(110), ui.dp(110)));
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);

@@ -36,7 +36,9 @@ public class DataService extends ComplicationDataSourceService {
                 if (request.getComplicationType() != ComplicationType.LONG_TEXT) {
                     data = new NoDataComplicationData();
                 } else {
-                    data = text(Engine.pack(Engine.values(this)), Panel.tap(this));
+                    String packed = Engine.pack(Engine.values(this));
+                    Store.p(this).edit().putString("lastPacked", packed).apply();   // for the phone's live preview
+                    data = text(packed, Panel.tap(this));
                 }
             } catch (Throwable t) {
                 Log.w(Engine.TAG, "data: " + t);
