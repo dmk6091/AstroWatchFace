@@ -336,7 +336,13 @@ final class Trail {
             a.add((r.length() > 9 ? r.substring(0, 9) : r) + " " + kms);
         }
         String[] pk = split(p.getString("gPeak", ""));
-        if (pk.length >= 3) a.add("PEAK " + String.format(Locale.US, "%,d", Long.parseLong(pk[1])) + " m");
+        if (pk.length >= 3) {
+            long pe = Long.parseLong(pk[1]);
+            String suf = pe > 0 ? String.format(Locale.US, "%,d", pe) + " m" : pk[2] + " km";
+            String pn = pk[0].toUpperCase(Locale.US).replaceAll("^(MOUNT|MT\\.?) ", "");
+            int room = 13 - suf.length();
+            a.add((pn.length() > room ? pn.substring(0, Math.max(room, 3)) : pn) + " " + suf);
+        }
         String[] sea = split(p.getString("gSea", ""));
         if (sea.length == 2) a.add("SEA " + sea[0] + " km " + Astro.dir8(Double.parseDouble(sea[1])));
         v.put("ra", rot(a, 14, 'C'));

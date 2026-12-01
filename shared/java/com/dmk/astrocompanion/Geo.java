@@ -18,7 +18,7 @@ import java.util.Locale;
 final class Geo {
     private static final long DAY = 86_400_000L;
     /** Bump to make every phone/watch look its place up again (e.g. after a fix to a lookup). */
-    private static final int VER = 6;
+    private static final int VER = 7;
     /** Terrain grid: N x N elevations over +- SPAN degrees around the place. */
     static final int N = 10;
     static final double SPAN = 0.2;
@@ -185,13 +185,13 @@ final class Geo {
         String river = "", peak = "";
         java.util.List<String> n = new java.util.ArrayList<>();
         java.util.List<double[]> r = wd("Q8502", 30, lat, lon, n);
-        // nearest peak that has a believable elevation (raw Wikidata values can be in feet or wrong)
         double pd = 1e9;
         for (int i = 0; i < r.size(); i++) {
             double[] v = r.get(i);
-            if (v[2] < 20 || v[2] > 1900 || v[3] >= pd) continue;
+            if (v[3] >= pd) continue;
             pd = v[3];
-            peak = n.get(i) + "|" + Math.round(v[2]) + "|" + Math.round(v[3]) + String.format(Locale.US, "|%.5f|%.5f", v[0], v[1]);
+            peak = n.get(i) + "|" + Math.round(v[2] >= 20 && v[2] <= 8900 ? v[2] : 0) + "|" + Math.round(v[3])
+                    + String.format(Locale.US, "|%.5f|%.5f", v[0], v[1]);
         }
         try {
             n = new java.util.ArrayList<>();
@@ -262,28 +262,25 @@ final class Geo {
                     river = nm(tg) + "|" + String.format(Locale.US, "%.1f", Math.max(0, rd - ("stream".equals(tg.optString("waterway")) ? 3 : 0)));
                 }
             } else {
-                double ele;
+                double ele = 0;
                 try {
                     ele = Double.parseDouble(tg.optString("ele", "0").replaceAll("[^0-9.]", ""));
                 } catch (Exception ex) {
-                    continue;
+                    // no usable elevation: still a peak
                 }
                 pks.add(new double[]{ele, c[0], c[1], Quakes.km(c[0], c[1], lat, lon)});
                 pn.add(nm(tg));
             }
         }
-        // highest named peak, but ignore a lone mistagged outlier (e.g. 2,600 m among peaks of ~1,100 m)
-        java.util.List<Double> es = new java.util.ArrayList<>();
-        for (double[] v : pks) es.add(v[0]);
-        java.util.Collections.sort(es, java.util.Collections.reverseOrder());
-        double cap = es.size() >= 3 && es.get(0) > 1.4 * es.get(1) ? es.get(1) : 1e9;
+        // the nearest named peak (elevation shown only when it is believable)
         String peak = "";
-        double pe = -1;
+        double pd = 1e9;
         for (int i = 0; i < pks.size(); i++) {
             double[] v = pks.get(i);
-            if (v[0] > cap || v[0] <= pe) continue;
-            pe = v[0];
-            peak = pn.get(i) + "|" + Math.round(v[0]) + "|" + Math.round(v[3]) + String.format(Locale.US, "|%.5f|%.5f", v[1], v[2]);
+            if (v[3] >= pd) continue;
+            pd = v[3];
+            peak = pn.get(i) + "|" + Math.round(v[0] > 0 && v[0] <= 8900 ? v[0] : 0) + "|" + Math.round(v[3])
+                    + String.format(Locale.US, "|%.5f|%.5f", v[1], v[2]);
         }
         e.putString("gRiver", river).putString("gPeak", peak);
     }
