@@ -302,18 +302,20 @@ final class Trail {
         return s;
     }
 
+    /** Home: Ravet, Pimpri-Chinchwad. */
+    static final double HOME_LAT = 18.645, HOME_LON = 73.760;
+
     private static void place(SharedPreferences p, Map<String, String> v, long now, double lat, double lon) {
         // top strip: place and coordinates
         String name = p.getString("gPlace", "").toUpperCase(Locale.US);
         if (name.length() > 12) name = name.substring(0, 12).trim();
         String co = String.format(Locale.US, "%.2f°%s %.2f°%s", Math.abs(lat), lat >= 0 ? "N" : "S", Math.abs(lon), lon >= 0 ? "E" : "W");
         v.put("tloc", name.isEmpty() ? co : name + " · " + co);
-        String[] d = split(p.getString("gDist", ""));
-        if (d.length == 2) {
-            String dn = d[0].toUpperCase(Locale.US);
-            if (dn.length() > 11) dn = dn.substring(0, 11).trim();
-            v.put("tdist", dn.isEmpty() ? d[1] : dn + " · " + d[1]);
-        }
+        // centre of the face: how far and in which direction home (Ravet) is
+        double homeKm = Quakes.km(HOME_LAT, HOME_LON, lat, lon);
+        if (homeKm < 1) v.put("tdist", "AT HOME");
+        else v.put("tdist", "HOME " + (homeKm < 10 ? String.format(Locale.US, "%.1f", homeKm) : String.valueOf(Math.round(homeKm))) + " km "
+                + Astro.dir8(bearing(lat, lon, HOME_LAT, HOME_LON)));
         String[] rv = split(p.getString("gRiver", ""));
         java.util.List<String> a = new java.util.ArrayList<>(), b = new java.util.ArrayList<>(), c = new java.util.ArrayList<>();
         if (rv.length == 2) {
