@@ -18,7 +18,7 @@ import java.util.Locale;
 final class Geo {
     private static final long DAY = 86_400_000L;
     /** Bump to make every phone/watch look its place up again (e.g. after a fix to a lookup). */
-    private static final int VER = 2;
+    private static final int VER = 3;
     /** Terrain grid: N x N elevations over +- SPAN degrees around the place. */
     static final int N = 10;
     static final double SPAN = 0.2;
@@ -312,7 +312,77 @@ final class Geo {
     }
 
     /** Ecoregion name (RESOLVE Ecoregions 2017, WWF). */
-    private static String ecoregion(double lat, double lon) throws Exception {
+    private static String ecoregion(double lat, double lon) {
+        try {
+            String r = ecoOnline(lat, lon);
+            if (!r.isEmpty()) return r;
+        } catch (Throwable t) {
+            Log.w(Store.TAG, "geo eco online: " + t);
+        }
+        return ecoOffline(lat, lon);
+    }
+
+    // approximate WWF ecoregions of India: name, then lat,lon sample points; the nearest point wins (no network needed)
+    private static final Object[][] ECO = {
+        {"Northern Western Ghats moist deciduous forests", 19.5, 73.4, 18.0, 73.6, 16.8, 73.9, 20.3, 73.7},
+        {"South Western Ghats moist deciduous forests", 14.5, 74.6, 12.5, 75.5, 11.5, 76.3},
+        {"South Western Ghats montane rain forests", 10.2, 77.1, 9.0, 77.3, 11.4, 76.6},
+        {"Malabar Coast moist forests", 14.0, 74.7, 12.0, 75.2, 10.0, 76.4, 8.6, 76.8},
+        {"North Western Ghats montane rain forests", 17.5, 73.7, 15.6, 74.2},
+        {"Deccan thorn scrub forests", 17.3, 76.8, 18.2, 75.0, 15.5, 77.0, 13.5, 77.8},
+        {"Central Deccan Plateau dry deciduous forests", 20.0, 78.0, 18.5, 79.4, 21.5, 76.5},
+        {"Khathiar-Gir dry deciduous forests", 22.5, 71.5, 21.0, 71.0},
+        {"Kathiawar-Gir dry deciduous forests", 21.5, 70.8},
+        {"Narmada Valley dry deciduous forests", 22.3, 75.5, 22.0, 77.5},
+        {"Northern dry deciduous forests", 23.0, 82.0, 21.2, 83.0, 22.0, 79.5},
+        {"Eastern highlands moist deciduous forests", 20.5, 84.0, 19.5, 82.0, 21.5, 86.0},
+        {"Chhota-Nagpur dry deciduous forests", 23.5, 85.3, 23.0, 86.5},
+        {"Orissa semi-evergreen rain forests", 20.0, 84.5, 19.2, 83.5},
+        {"Godavari-Krishna mangroves", 16.5, 82.0, 15.9, 80.8},
+        {"Eastern Deccan Plateau moist forests", 17.5, 80.5, 18.5, 81.5},
+        {"Mysore plateau dry deciduous forests", 12.5, 77.0, 13.0, 78.5},
+        {"Southern Deccan Plateau dry deciduous forests", 14.5, 76.0, 12.0, 78.0},
+        {"Deccan thorn scrub / Tamil dry forests", 10.5, 78.5, 9.5, 78.2},
+        {"Coromandel Coast dry evergreen forests", 11.5, 79.8, 13.0, 80.2},
+        {"Carnatic dry evergreen forests", 11.9, 79.6},
+        {"Sundarbans mangroves", 21.9, 89.0},
+        {"Lower Gangetic Plains moist deciduous forests", 24.5, 87.5, 25.5, 85.0, 23.5, 88.0},
+        {"Upper Gangetic Plains moist deciduous forests", 26.8, 80.9, 27.5, 79.0, 26.0, 83.0},
+        {"Terai-Duar savanna and grasslands", 27.0, 84.0, 26.8, 88.0, 28.5, 80.5},
+        {"Rajputana dry forests", 25.5, 74.5, 24.0, 72.5},
+        {"Northwestern thorn scrub forests", 28.0, 76.0, 27.0, 73.5, 30.5, 74.5},
+        {"Thar desert", 27.0, 71.0, 26.0, 71.8},
+        {"Kutch desert", 23.8, 69.8},
+        {"Rann of Kutch seasonal salt marsh", 23.9, 70.5},
+        {"Western Himalayan subalpine conifer forests", 31.5, 78.0, 30.5, 79.0},
+        {"Western Himalayan broadleaf forests", 31.0, 77.0, 32.0, 76.5, 30.2, 80.0},
+        {"Himalayan subtropical pine forests", 31.0, 77.5, 33.0, 75.0},
+        {"Eastern Himalayan broadleaf forests", 27.5, 88.5, 27.2, 92.0},
+        {"Brahmaputra Valley semi-evergreen forests", 26.3, 92.5, 27.0, 94.5},
+        {"Meghalaya subtropical forests", 25.5, 91.5},
+        {"Mizoram-Manipur-Kachin rain forests", 24.0, 93.5, 23.5, 92.8},
+        {"Kashmir Valley / Ladakh steppe", 34.0, 77.0, 33.0, 78.0, 34.2, 74.8},
+        {"Andaman Islands rain forests", 11.8, 92.8},
+        {"Lakshadweep and Malabar islands", 10.5, 72.6}
+    };
+
+    private static String ecoOffline(double lat, double lon) {
+        if (lat < 6 || lat > 37 || lon < 67 || lon > 98) return "";
+        String best = "";
+        double bd = 1e9;
+        for (Object[] r : ECO) {
+            for (int i = 1; i + 1 < r.length; i += 2) {
+                double d = Quakes.km(((Number) r[i]).doubleValue(), ((Number) r[i + 1]).doubleValue(), lat, lon);
+                if (d < bd) {
+                    bd = d;
+                    best = (String) r[0];
+                }
+            }
+        }
+        return bd > 600 ? "" : best;
+    }
+
+    private static String ecoOnline(double lat, double lon) throws Exception {
         String here = ecoAt(lat, lon);
         if (here.isEmpty()) return "";
         // sanity check: a point far away must NOT give the same answer, otherwise the server ignored the location
