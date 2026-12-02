@@ -30,8 +30,8 @@ final class Geo {
     static String refresh(SharedPreferences p, SharedPreferences.Editor e, double lat, double lon, long now) {
         String key = String.format(Locale.US, "%.2f,%.2f", lat, lon);
         if (key.equals(p.getString("gKey", "")) && now - p.getLong("gT", 0) < 7 * DAY && p.getInt("gVer", 0) == VER) return "geo cached";
-        if (!key.equals(p.getString("gKey", "")) || p.getInt("gVer", 0) != VER) {
-            // a different place: never keep the old place's name, river, rock... while the new ones load
+        if (!key.equals(p.getString("gKey", ""))) {
+            // a different place (a new data version only re-fetches: old values stay until new ones arrive): never keep the old place's name, river, rock... while the new ones load
             for (String k : new String[]{"gPlace", "gDist", "gPeak", "gRiver", "gHer", "gSan", "gEco", "gRock", "gClim",
                     "gElev", "gSlope"}) e.remove(k);
         }
@@ -105,7 +105,7 @@ final class Geo {
         e.putString("gSea", sea(lat, lon));
         // remember the place only when most of it arrived, so a bad connection retries next time
         // the map server (Overpass) is the flaky part: when it failed, look again in 3 hours instead of waiting a week
-        if (ok >= 5) e.putInt("gVer", VER).putString("gKey", key).putLong("gT", osm ? now : now - 7 * DAY + 3 * 3600_000L);
+        if (ok >= 5) e.putInt("gVer", VER).putString("gKey", key).putLong("gT", osm ? now : now - 7 * DAY + 30 * 60_000L);
         st.append("geo ").append(ok).append("/").append(ok + bad).append(osm ? "" : " (map server failed)");
         return st.toString();
     }
