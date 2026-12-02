@@ -18,7 +18,7 @@ import java.util.Locale;
 final class Geo {
     private static final long DAY = 86_400_000L;
     /** Bump to make every phone/watch look its place up again (e.g. after a fix to a lookup). */
-    private static final int VER = 8;
+    private static final int VER = 9;
     /** Terrain grid: N x N elevations over +- SPAN degrees around the place. */
     static final int N = 10;
     static final double SPAN = 0.2;
@@ -258,7 +258,7 @@ final class Geo {
     private static void osmNature(SharedPreferences.Editor e, double lat, double lon) throws Exception {
         String q = String.format(Locale.US, "[out:json][timeout:25];("
                 + "way[\"waterway\"~\"^(river|stream)$\"][\"name\"](around:15000,%1$.4f,%2$.4f);"
-                + "node[\"natural\"=\"peak\"][\"name\"][\"ele\"](around:30000,%1$.4f,%2$.4f););out center tags 250;", lat, lon);
+                + "node[\"natural\"=\"peak\"][\"name\"](around:30000,%1$.4f,%2$.4f););out center tags 250;", lat, lon);
         JSONArray els = new JSONObject(Grid.overpass(q)).getJSONArray("elements");
         String river = "";
         double rd = 1e9;
