@@ -92,13 +92,39 @@ final class Grid {
     }
 
     /** Runs an Overpass query, trying the mirrors in turn. */
+    private static final Object OVP_LOCK = new Object();
+
+    /** Public Overpass servers queue and refuse often: one request at a time, a long read time, four mirrors, two rounds. */
     static String overpass(String q) throws Exception {
-        Exception last = null;
-        for (String base : OVERPASS) {
-            try {
-                return Net.get(base + URLEncoder.encode(q, "UTF-8"));
-            } catch (Exception ex) {
-                last = ex;
+        String[] bases = {"https://overpass-api.de/api/interpreter?data=", "https://overpass.private.coffee/api/interpreter?data=",
+                "https://overpass.kumi.systems/api/interpreter?data=", "https://maps.mail.ru/osm/tools/overpass/api/interpreter?data="};
+        Exception last = new Exception("no overpass answer");
+        synchronized (OVP_LOCK) {
+            for (int round = 0; round < 2; round++) {
+                if (round == 1) Thread.sleep(4000);
+                for (String base : bases) {
+                    java.net.HttpURLConnection c = null;
+                    try {
+                        c = (java.net.HttpURLConnection) new java.net.URL(base + URLEncoder.encode(q, "UTF-8")).openConnection();
+                        c.setConnectTimeout(8000);
+                        c.setReadTimeout(60000);
+                        c.setRequestProperty("User-Agent", Net.UA);
+                        if (c.getResponseCode() != 200) {
+                            last = new Exception("HTTP " + c.getResponseCode());
+                            continue;
+                        }
+                        StringBuilder sb = new StringBuilder();
+                        try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(c.getInputStream(), "UTF-8"))) {
+                            String ln;
+                            while ((ln = r.readLine()) != null) sb.append(ln);
+                        }
+                        if (sb.length() > 0) return sb.toString();
+                    } catch (Exception ex) {
+                        last = ex;
+                    } finally {
+                        if (c != null) c.disconnect();
+                    }
+                }
             }
         }
         throw last;
