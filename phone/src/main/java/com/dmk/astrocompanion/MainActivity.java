@@ -740,7 +740,7 @@ public class MainActivity extends Activity {
             parts.add(status.substring(from));
             for (String part : parts) {
                 String low = part.toLowerCase(Locale.US);
-                boolean bad = low.contains("failed") || low.contains("offline list");
+                boolean bad = low.contains("failed") || low.contains("offline list") || (low.startsWith("geo ") && low.contains("("));
                 boolean cached = low.contains("cached") || low.startsWith("fresh");
                 int col = bad ? Ui.RED : cached ? Ui.DIM : Ui.GREEN;
                 TextView t = ui.text(c, part.trim(), 13, col, ui.med);
@@ -958,6 +958,12 @@ public class MainActivity extends Activity {
         }
         if (w != null) {
             ui.gap(c, 10);
+            String rs = w.getString(Link.K_RSTATE, "");
+            if (!rs.isEmpty()) {
+                int rc = rs.startsWith("Refreshing") ? Ui.ORANGE : rs.contains("problems") ? Ui.RED : Ui.GREEN;
+                ui.text(c, rs, 14, rc, ui.med);
+                ui.gap(c, 6);
+            }
             String status = w.getString(Link.K_STATUS, "");
             if (!status.isEmpty()) ui.text(c, status, 13, Ui.DIM, ui.med);
             String upd = w.getString(Link.K_UPD, "");
@@ -1033,7 +1039,7 @@ public class MainActivity extends Activity {
 
         // actions
         ui.gap(content, 4);
-        ui.button(content, "Refresh watch data now", 0xFF20314F, Ui.WHITE, () -> sendAsync(Link.REFRESH, "", "Asked the watch to refresh"));
+        ui.button(content, "Refresh watch data now", 0xFF20314F, Ui.WHITE, () -> sendAsync(Link.REFRESH, "", "Asked the watch to refresh: watch the line at the top of the Watch card; it says Refreshing… then Refreshed OK"));
         long watchBuild = w == null ? -1 : Math.min(w.getLong(Link.K_APP), w.getLong(Link.K_FACE) < 0 ? Long.MAX_VALUE : w.getLong(Link.K_FACE));
         if (w != null) {
             long tr = w.getLong(Link.K_TRAIL, -1);

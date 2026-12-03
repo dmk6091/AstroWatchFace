@@ -178,7 +178,7 @@ data = [
     F('tcloud', 114, 292, 12, WHITE, align='START', width=64, font='barlow_medium', sample='CLOUD 18%'),
     F('tdist', 186, 262, 12, WHITE, align='START', width=56, font='barlow_medium', sample='PUNE \u00b7 MH'),
     R('rb', 392, 262, 12, VIOLET, 'END', 80, 14, 'NOON 12:25'),
-    R('ra', 225, 306, 12, BLUE, 'CENTER', 100, 14, 'RIVER 1.2 km'),
+    R('ra', 225, 306, 12, BLUE, 'CENTER', 110, 16, 'DURGA TEKDI 692m'),
     F('dew', 60, 303, 12, SOFT, align='START', width=100, font='barlow_medium', template='%s', sample='DEW 19\u00b0'),
     F('tclim', 55, 329, 12, '#F0C878', align='START', width=100, font='barlow_medium', sample='SAVANNA Aw'),
     F('thead', 225, 285, 13, '#FFFFFF', font='barlow_semibold', width=70, sample='174\u00b0 SE'),

@@ -36,7 +36,19 @@ public class LinkJob extends androidx.work.Worker {
         String job = getInputData().getString("job");
         try {
             if (REFRESH.equals(job)) {
-                Engine.refresh(c, true);
+                java.text.SimpleDateFormat hms = new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US);
+                Store.p(c).edit().putString("rstate", "Refreshing… started " + hms.format(new java.util.Date())
+                        + " (the map lookup can take a minute or two)").apply();
+                WatchLink.publish(c);
+                String res;
+                try {
+                    res = Engine.refresh(c, true);
+                } catch (Throwable t) {
+                    res = "failed: " + Grid.why(t);
+                }
+                boolean fail = res.contains("failed") || res.startsWith("no location");
+                Store.p(c).edit().putString("rstate", (fail ? "Refresh finished with problems at " : "Refreshed OK at ")
+                        + hms.format(new java.util.Date()) + (fail ? " – see the red lines below" : "")).apply();
                 WatchLink.publish(c);
             } else if (UPDATE.equals(job)) {
                 Updater.run(c, false, s -> WatchLink.progress(c, s));

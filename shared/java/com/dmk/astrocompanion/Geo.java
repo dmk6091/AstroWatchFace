@@ -37,6 +37,7 @@ final class Geo {
         }
         StringBuilder st = new StringBuilder();
         int ok = 0, bad = 0;
+        java.util.List<String> fails = new java.util.ArrayList<>();
         boolean osm = true;
         try {
             place(e, lat, lon);
@@ -44,18 +45,21 @@ final class Geo {
         } catch (Throwable t) {
             Log.w(Store.TAG, "geo place: " + t);
             bad++;
+            fails.add("place: " + Grid.why(t));
         }
         try {
             osmNature(e, lat, lon);
             ok++;
         } catch (Throwable t) {
             Log.w(Store.TAG, "geo osm1: " + t);
+            fails.add("map peak/river: " + Grid.why(t));
             try {
                 wikiNature(e, lat, lon);
                 ok++;
             } catch (Throwable t2) {
                 Log.w(Store.TAG, "geo wiki1: " + t2);
                 bad++;
+            fails.add("peak/river: " + Grid.why(t2));
             }
             osm = false;
         }
@@ -64,12 +68,14 @@ final class Geo {
             ok++;
         } catch (Throwable t) {
             Log.w(Store.TAG, "geo osm2: " + t);
+            fails.add("map caves/sanctuary: " + Grid.why(t));
             try {
                 wikiHeritage(e, lat, lon);
                 ok++;
             } catch (Throwable t2) {
                 Log.w(Store.TAG, "geo wiki2: " + t2);
                 bad++;
+            fails.add("caves/sanctuary: " + Grid.why(t2));
             }
             osm = false;
         }
@@ -80,6 +86,7 @@ final class Geo {
         } catch (Throwable t) {
             Log.w(Store.TAG, "geo eco: " + t);
             bad++;
+            fails.add("ecoregion: " + Grid.why(t));
         }
         try {
             e.putString("gRock", rock(lat, lon));
@@ -87,6 +94,7 @@ final class Geo {
         } catch (Throwable t) {
             Log.w(Store.TAG, "geo rock: " + t);
             bad++;
+            fails.add("rock: " + Grid.why(t));
         }
         try {
             e.putString("gClim", climate(lat, lon, now));
@@ -94,6 +102,7 @@ final class Geo {
         } catch (Throwable t) {
             Log.w(Store.TAG, "geo climate: " + t);
             bad++;
+            fails.add("climate: " + Grid.why(t));
         }
         try {
             terrain(e, lat, lon);
@@ -101,6 +110,7 @@ final class Geo {
         } catch (Throwable t) {
             Log.w(Store.TAG, "geo terrain: " + t);
             bad++;
+            fails.add("terrain: " + Grid.why(t));
         }
         try {
             osmPass(e, lat, lon);
@@ -113,7 +123,8 @@ final class Geo {
         // remember the place only when most of it arrived, so a bad connection retries next time
         // the map server (Overpass) is the flaky part: when it failed, look again in 3 hours instead of waiting a week
         if (ok >= 5) e.putInt("gVer", VER).putString("gKey", key).putLong("gT", osm ? now : now - 7 * DAY + 30 * 60_000L);
-        st.append("geo ").append(ok).append("/").append(ok + bad).append(osm ? "" : " (map server failed)");
+        st.append("geo ").append(ok).append("/").append(ok + bad);
+        if (!fails.isEmpty()) st.append(" (").append(String.join("; ", fails)).append(")");
         return st.toString();
     }
 

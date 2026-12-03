@@ -17,7 +17,7 @@ final class Link {
     // status keys
     static final String K_APP = "app", K_FACE = "face", K_TRAIL = "trail", K_STATUS = "status", K_UPD = "upd", K_TIDE = "tideIdx",
             K_TIDE_NAME = "tideName", K_PANEL = "panel", K_AUTO = "autoUpd", K_RAIN = "rainAuto", K_COMPASS = "compass",
-            K_TCKM = "tcKm", K_FLKM = "flKm", K_ALLOWED = "allowed", K_TIME = "t", K_MODEL = "model", K_REFRESHED = "wTime", K_BATT = "battery", K_CHG = "charging", K_LOC = "loc", K_PACKED = "packed", K_BG = "bg", K_TEMP = "temp", K_DIAG = "diag";
+            K_TCKM = "tcKm", K_FLKM = "flKm", K_ALLOWED = "allowed", K_TIME = "t", K_MODEL = "model", K_REFRESHED = "wTime", K_BATT = "battery", K_CHG = "charging", K_LOC = "loc", K_PACKED = "packed", K_BG = "bg", K_TEMP = "temp", K_DIAG = "diag", K_RSTATE = "rstate";
 
     private Link() {}
 }

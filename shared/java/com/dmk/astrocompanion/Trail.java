@@ -337,14 +337,14 @@ final class Trail {
         String[] pk = split(p.getString("gPeak", ""));
         if (pk.length >= 3) {
             long pe = Long.parseLong(pk[1]);
-            String suf = pe > 0 ? String.format(Locale.US, "%,d", pe) + " m" : pk[2] + " km"; // height from the terrain model; distance if unavailable
+            String suf = pe > 0 ? String.format(Locale.US, "%,d", pe) + "m" : pk[2] + "km"; // height from the terrain model; distance if unavailable
             String pn = pk[0].toUpperCase(Locale.US).replaceAll("^(MOUNT|MT\\.?) ", "");
-            int room = 13 - suf.length();
+            int room = 15 - suf.length();
             a.add((pn.length() > room ? pn.substring(0, Math.max(room, 3)) : pn) + " " + suf);
         }
         String[] sea = split(p.getString("gSea", ""));
         if (sea.length == 2) a.add("SEA " + sea[0] + " km " + Astro.dir8(Double.parseDouble(sea[1])));
-        v.put("ra", rot(a, 14, 'C'));
+        v.put("ra", rot(a, 16, 'C'));
 
         // noon, golden hour and day length from the sunrise and sunset already on the face
         long sr = clock(v.get("srise") == null ? "" : v.get("srise"), now), ss = clock(v.get("sset") == null ? "" : v.get("sset"), now);

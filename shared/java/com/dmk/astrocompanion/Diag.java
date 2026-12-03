@@ -26,6 +26,14 @@ final class Diag {
         p.edit().putString("statusLog", sb.toString()).apply();
     }
 
+    /** "fetched 2 h ago", or "map failed, retry in ~N min" when the short retry marker is set (gT is then back-dated 7 days). */
+    private static String fetched(SharedPreferences p, long now) {
+        long gt = p.getLong("gT", 0), due = gt + 7 * 86_400_000L;
+        if (gt > 0 && due > now && due - now <= 30 * 60_000L && now - gt >= 6 * 86_400_000L)
+            return "map server failed last time, retry in ~" + Math.max(1, (due - now) / 60000) + " min";
+        return "fetched " + age(gt, now);
+    }
+
     private static String age(long t, long now) {
         if (t <= 0) return "never";
         long m = Math.max(0, (now - t) / 60000);
@@ -43,7 +51,7 @@ final class Diag {
                 .append(" · from the ").append(p.getLong("phoneLoc", 0) > 0 && now - p.getLong("phoneLoc", 0) < 3 * 3600_000L ? "phone" : "watch")
                 .append(" · fix ").append(age(p.getLong("locTime", 0), now)).append('\n');
         b.append("Place data: key ").append(p.getString("gKey", "none")).append(" · version ").append(p.getInt("gVer", 0))
-                .append(" (app wants ").append(Geo.VER).append(") · fetched ").append(age(p.getLong("gT", 0), now)).append('\n');
+                .append(" (app wants ").append(Geo.VER).append(") · ").append(fetched(p, now)).append('\n');
         b.append("Place ").append(v(p, "gPlace")).append('\n');
         b.append("River ").append(v(p, "gRiver")).append('\n');
         b.append("Peak ").append(v(p, "gPeak")).append('\n');
