@@ -254,6 +254,43 @@ public class CompassService extends ComplicationDataSourceService {
         pt.setTypeface(null);
     }
 
+    /** Curved text on the lower left, lower right and bottom of the rim. The first candidate that fits is used. */
+    private static void rimSides(Canvas cv, Paint pt, double lat, double lon) {
+        arcText(cv, pt, Landmarks.site(lat, lon), 235f, true, 0xFFBED7E1, 52f);
+        arcText(cv, pt, Landmarks.antipode(lat, lon), 125f, true, 0xFFBED7E1, 52f);
+        arcText(cv, pt, Landmarks.spring(lat, lon), 180f, false, 0xFFBED7E1, 26f);
+    }
+
+    /** centre: degrees clockwise from the top. outward: tops of the letters point away from the centre (the bottom reads upright instead). */
+    private static void arcText(Canvas cv, Paint pt, String[] cands, float centre, boolean outward, int color, float maxSweepDeg) {
+        if (cands == null || cands.length == 0) return;
+        pt.setStyle(Paint.Style.FILL);
+        pt.setTypeface(android.graphics.Typeface.create("sans-serif-condensed", android.graphics.Typeface.BOLD));
+        pt.setTextAlign(Paint.Align.LEFT);
+        pt.setColor(color);
+        float r = outward ? 207f : 216f;
+        String txt = cands[cands.length - 1];
+        float size = 11f;
+        for (String c : cands) {
+            pt.setTextSize(11f);
+            if (Math.toDegrees(pt.measureText(c) / r) <= maxSweepDeg) { txt = c; break; }
+        }
+        pt.setTextSize(size);
+        // the last candidate may still be too long: shrink it until it fits
+        while (size > 9f && Math.toDegrees(pt.measureText(txt) / r) > maxSweepDeg) {
+            size -= 0.5f;
+            pt.setTextSize(size);
+        }
+        float sweep = (float) Math.toDegrees(pt.measureText(txt) / r);
+        android.graphics.Path path = new android.graphics.Path();
+        // canvas angles: 0 = east, clockwise; the top of the watch is -90
+        float mid = centre - 90f;
+        if (outward) path.addArc(new RectF(225 - r, 225 - r, 225 + r, 225 + r), mid - sweep / 2, sweep);   // clockwise
+        else path.addArc(new RectF(225 - r, 225 - r, 225 + r, 225 + r), mid + sweep / 2, -sweep);          // counter-clockwise: reads left to right
+        cv.drawTextOnPath(txt, path, 0, 0, pt);
+        pt.setTypeface(null);
+    }
+
     /** The tide strip at the bottom: title, today's curve with a dot for now, next high and low times. */
     private static void tide(Canvas cv, Paint pt, SharedPreferences p, long now) {
         Tide.Series s = Tide.Series.load(p);
@@ -281,11 +318,11 @@ public class CompassService extends ComplicationDataSourceService {
         // panel
         pt.setStyle(Paint.Style.FILL);
         pt.setColor(0xAA061428);
-        cv.drawRoundRect(new RectF(137, 386, 313, 431), 14, 14, pt);
+        cv.drawRoundRect(new RectF(137, 385, 313, 428), 14, 14, pt);
         pt.setStyle(Paint.Style.STROKE);
         pt.setStrokeWidth(1);
         pt.setColor(0x7850A0C8);
-        cv.drawRoundRect(new RectF(137, 386, 313, 431), 14, 14, pt);
+        cv.drawRoundRect(new RectF(137, 385, 313, 428), 14, 14, pt);
         // title
         pt.setStyle(Paint.Style.FILL);
         pt.setTextAlign(Paint.Align.CENTER);
@@ -296,9 +333,9 @@ public class CompassService extends ComplicationDataSourceService {
         String place = idx >= 0 && idx < Tide.NAMES.length ? Tide.NAMES[idx].toUpperCase(java.util.Locale.US) : "TIDE";
         double ahead = s.at(ns + 1800);
         String state = Double.isNaN(ahead) ? "" : ahead >= hNow ? " RISING" : " FALLING";
-        cv.drawText("TIDE \u00b7 " + place + "  " + Tide.fmt(hNow) + " m" + state, 225, 399.5f, pt);
+        cv.drawText("TIDE \u00b7 " + place + "  " + Tide.fmt(hNow) + " m" + state, 225, 398f, pt);
         // curve
-        float x0 = 150, x1 = 300, yTop = 402, yBot = 421;
+        float x0 = 150, x1 = 300, yTop = 401, yBot = 416;
         android.graphics.Path line = new android.graphics.Path(), fill = new android.graphics.Path();
         float lastX = x0;
         boolean first = true;
@@ -340,7 +377,7 @@ public class CompassService extends ComplicationDataSourceService {
         pt.setTextSize(10f);
         pt.setTypeface(android.graphics.Typeface.create("sans-serif-condensed", android.graphics.Typeface.NORMAL));
         pt.setColor(0xFFBED7E6);
-        cv.drawText(txt.trim(), 225, 429.5f, pt);
+        cv.drawText(txt.trim(), 225, 425.5f, pt);
         pt.setTypeface(null);
     }
 
@@ -382,6 +419,7 @@ public class CompassService extends ComplicationDataSourceService {
         boolean isDay = sun[0] <= 0 || sun[1] <= sun[0] || (now >= sun[0] && now <= sun[1]);
         day(b, cv, p, lat, lon, pt, now, !isDay);
         tide(cv, pt, p, now);
+        rimSides(cv, pt, lat, lon);
         rimTop(cv, pt, lat);   // by night the same terrain, darker (no stars or moon)
         pills(cv, pt);
         double head = Store.d(p, "headDeg", 0);
