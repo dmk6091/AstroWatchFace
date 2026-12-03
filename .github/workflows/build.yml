@@ -53,8 +53,8 @@ jobs:
           printf 'build=%s\n%s\n' "$GITHUB_RUN_NUMBER" "$MSG" > notes.txt
           R=${{ github.repository }}
           if gh release view latest -R "$R" >/dev/null 2>&1; then
-            gh release upload latest AstroWatchFace.apk AstroTrail.apk AstroCompanion.apk AstroPhone.apk --clobber -R "$R"
+            gh release upload latest AstroWatchFace.apk AstroTrail.apk AstroCompanion.apk AstroPhone.apk notes.txt --clobber -R "$R"
             gh release edit latest --notes-file notes.txt -R "$R"
           else
-            gh release create latest AstroWatchFace.apk AstroTrail.apk AstroCompanion.apk AstroPhone.apk --title "Latest build" --notes-file notes.txt -R "$R"
+            gh release create latest AstroWatchFace.apk AstroTrail.apk AstroCompanion.apk AstroPhone.apk notes.txt --title "Latest build" --notes-file notes.txt -R "$R"
           fi

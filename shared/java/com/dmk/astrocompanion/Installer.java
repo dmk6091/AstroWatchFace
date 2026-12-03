@@ -52,14 +52,14 @@ final class Installer {
     }
 
     static Release latest() throws Exception {
-        String json;
+        String body;
         try {
-            json = Net.get(API);
+            body = new JSONObject(Net.get(API)).optString("body", "");
         } catch (Exception e) {
             if (String.valueOf(e.getMessage()).contains("HTTP 404")) throw new Exception("no public release");
-            throw e;
+            // the GitHub API refuses after a few calls from one network (HTTP 403): the same text is kept as a release file
+            body = Net.get(DL + "notes.txt");
         }
-        String body = new JSONObject(json).optString("body", "");
         Matcher m = Pattern.compile("build=(\\d+)").matcher(body);
         if (!m.find()) throw new Exception("release has no build number");
         Release r = new Release();
