@@ -118,7 +118,10 @@ final class Grid {
                             String ln;
                             while ((ln = r.readLine()) != null) sb.append(ln);
                         }
-                        if (sb.length() > 0) return sb.toString();
+                        // a busy server often answers 200 with an HTML/XML error page ("runtime error", "too busy"): that is not an answer, try the next mirror
+                        String body = sb.toString();
+                        if (body.trim().startsWith("{") && body.contains("\"elements\"")) return body;
+                        last = new Exception("mirror " + new java.net.URL(base).getHost() + " sent a non-JSON reply");
                     } catch (Exception ex) {
                         last = ex;
                     } finally {

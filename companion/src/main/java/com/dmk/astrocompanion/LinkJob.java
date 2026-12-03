@@ -36,6 +36,9 @@ public class LinkJob extends androidx.work.Worker {
         String job = getInputData().getString("job");
         try {
             if (REFRESH.equals(job)) {
+                // a manual refresh also retries a place lookup that is waiting on its 30-minute retry marker
+                android.content.SharedPreferences sp = Store.p(c);
+                if (System.currentTimeMillis() - sp.getLong("gT", 0) > 6 * 86_400_000L) sp.edit().putLong("gT", 0).apply();
                 java.text.SimpleDateFormat hms = new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US);
                 Store.p(c).edit().putString("rstate", "Refreshing… started " + hms.format(new java.util.Date())
                         + " (the map lookup can take a minute or two)").apply();
