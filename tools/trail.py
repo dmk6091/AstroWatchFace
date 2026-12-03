@@ -132,7 +132,7 @@ active = [
     T(225, 206, 'UV %s   \u00b7   %s steps   \u00b7   %s%%', [UV, '[STEP_COUNT]', STEPS_PCT], size=15, color='#FFFFFF',
       font='barlow_semibold', width=262, sample=['6', '8420', '84']),
     T(56, 278, '%s\u00b0', [TEMP], size=38, color='#FFFFFF', font='barlow_semibold', align='START', width=90, sample=['29']),
-    T(60, 320, 'RAIN %s%%', [RAIN], size=12, color='#78BEFF', font='barlow_medium', align='START', width=100, sample=['0']),
+    T(60, 316, 'RAIN %s%%', [RAIN], size=12, color='#78BEFF', font='barlow_medium', align='START', width=100, sample=['0']),
 ]
 GOLD, VIOLET, BLUE, MINT, WHITE = '#EBB450', '#BEA0F0', '#78B4FF', '#96C8A0', '#F0F0F0'
 
@@ -178,20 +178,20 @@ data = [
     F('tcloud', 114, 292, 12, WHITE, align='START', width=64, font='barlow_medium', sample='CLOUD 18%'),
     F('tdist', 186, 262, 12, WHITE, align='START', width=56, font='barlow_medium', sample='PUNE \u00b7 MH'),
     R('rb', 392, 262, 12, VIOLET, 'END', 80, 14, 'NOON 12:25'),
-    R('ra', 225, 303, 12, BLUE, 'CENTER', 100, 14, 'RIVER 1.2 km'),
+    R('ra', 225, 306, 12, BLUE, 'CENTER', 100, 14, 'RIVER 1.2 km'),
     F('dew', 60, 303, 12, SOFT, align='START', width=100, font='barlow_medium', template='%s', sample='DEW 19\u00b0'),
-    F('tclim', 55, 336, 12, '#F0C878', align='START', width=100, font='barlow_medium', sample='SAVANNA Aw'),
+    F('tclim', 55, 329, 12, '#F0C878', align='START', width=100, font='barlow_medium', sample='SAVANNA Aw'),
     F('thead', 225, 285, 13, '#FFFFFF', font='barlow_semibold', width=70, sample='174\u00b0 SE'),
-    T(225, 328, 'TODAY %s km', ['(round([STEP_COUNT] * 0.0075) / 10)'], size=12, color='#BED7E1', font='barlow_medium', width=160),
+    T(225, 320, 'TODAY %s km', ['(round([STEP_COUNT] * 0.0075) / 10)'], size=12, color='#BED7E1', font='barlow_medium', width=160),
     F('alt', 352, 289, 19, '#FFFFFF', align='START', width=80, font='barlow_semibold', template='%s m', sample='740'),
-    F('thr1', 392, 309, 12, '#FFC878', align='END', width=110, font='barlow_medium', sample='HEAT RISK LOW'),
-    F('thr2', 392, 324, 12, '#BED7E1', align='END', width=110, font='barlow_medium', sample='FEELS 28\u00b0 \u00b7 WBGT 24'),
-    F('tpres', 304, 339, 12, '#C8D2E1', align='START', width=100, font='barlow_medium', sample='1017 hPa'),
-    R('rc', 386, 354, 10, '#82DC8C', 'END', 110, 16, 'W GHATS FOREST'),
-    F('tterr', 62, 352, 12, '#F0C878', align='START', width=70, font='barlow_medium', sample='HILLS'),
-    F('trel', 62, 366, 12, '#BED7E1', align='START', width=80, font='barlow_medium', sample='REL 340 m'),
-    F('tl1', 225, 369, 14, '#FFFFFF', width=300, font='barlow_semibold', sample='SINHAGAD FORT 9 km NW \u00b7 1,312 m'),
-    F('tl2', 225, 384, 13, '#78E68C', width=280, font='barlow_medium', sample='STORM LOW \u00b7 RAIN 24h 0 mm'),
+    F('thr1', 392, 305, 12, '#FFC878', align='END', width=110, font='barlow_medium', sample='HEAT RISK LOW'),
+    F('thr2', 392, 319, 12, '#BED7E1', align='END', width=110, font='barlow_medium', sample='FEELS 28\u00b0 \u00b7 WBGT 24'),
+    F('tpres', 304, 333, 12, '#C8D2E1', align='START', width=100, font='barlow_medium', sample='1017 hPa'),
+    R('rc', 386, 347, 10, '#82DC8C', 'END', 110, 16, 'W GHATS FOREST'),
+    F('tterr', 62, 342, 12, '#F0C878', align='START', width=70, font='barlow_medium', sample='HILLS'),
+    F('trel', 62, 355, 12, '#BED7E1', align='START', width=80, font='barlow_medium', sample='REL 340 m'),
+    F('tl1', 225, 361, 14, '#FFFFFF', width=300, font='barlow_semibold', sample='SINHAGAD FORT 9 km NW \u00b7 1,312 m'),
+    F('tl2', 225, 375, 13, '#78E68C', width=280, font='barlow_medium', sample='STORM LOW \u00b7 RAIN 24h 0 mm'),
 ]
 
 

@@ -178,7 +178,7 @@ public class CompassService extends ComplicationDataSourceService {
         double r = km / 22.0 * 200.0;
         float x = px(r, bearing), y = py(r, bearing);
         pt.setStyle(Paint.Style.STROKE);
-        pt.setStrokeWidth(1.6f);
+        pt.setStrokeWidth(2.2f);
         pt.setColor(color);
         android.graphics.Path tri = new android.graphics.Path();
         tri.moveTo(x, y - 6);
@@ -281,24 +281,24 @@ public class CompassService extends ComplicationDataSourceService {
         // panel
         pt.setStyle(Paint.Style.FILL);
         pt.setColor(0xAA061428);
-        cv.drawRoundRect(new RectF(130, 393, 320, 426), 8, 8, pt);
+        cv.drawRoundRect(new RectF(137, 386, 313, 431), 14, 14, pt);
         pt.setStyle(Paint.Style.STROKE);
         pt.setStrokeWidth(1);
         pt.setColor(0x7850A0C8);
-        cv.drawRoundRect(new RectF(130, 393, 320, 426), 8, 8, pt);
+        cv.drawRoundRect(new RectF(137, 386, 313, 431), 14, 14, pt);
         // title
         pt.setStyle(Paint.Style.FILL);
         pt.setTextAlign(Paint.Align.CENTER);
         pt.setTypeface(android.graphics.Typeface.create("sans-serif-condensed", android.graphics.Typeface.BOLD));
-        pt.setTextSize(9.5f);
+        pt.setTextSize(12f);
         pt.setColor(0xFF96D7FF);
         int idx = p.getInt("tidePlace", -1);
         String place = idx >= 0 && idx < Tide.NAMES.length ? Tide.NAMES[idx].toUpperCase(java.util.Locale.US) : "TIDE";
         double ahead = s.at(ns + 1800);
         String state = Double.isNaN(ahead) ? "" : ahead >= hNow ? " RISING" : " FALLING";
-        cv.drawText("TIDE \u00b7 " + place + "  " + Tide.fmt(hNow) + " m" + state, 225, 402, pt);
+        cv.drawText("TIDE \u00b7 " + place + "  " + Tide.fmt(hNow) + " m" + state, 225, 399.5f, pt);
         // curve
-        float x0 = 145, x1 = 305, yTop = 406, yBot = 417;
+        float x0 = 150, x1 = 300, yTop = 402, yBot = 421;
         android.graphics.Path line = new android.graphics.Path(), fill = new android.graphics.Path();
         float lastX = x0;
         boolean first = true;
@@ -323,24 +323,24 @@ public class CompassService extends ComplicationDataSourceService {
         pt.setColor(0x6446A0E0);
         cv.drawPath(fill, pt);
         pt.setStyle(Paint.Style.STROKE);
-        pt.setStrokeWidth(1.6f);
+        pt.setStrokeWidth(2.2f);
         pt.setColor(0xFF82CDFF);
         cv.drawPath(line, pt);
         float nx = x0 + (x1 - x0) * (float) ((ns - mid) / 86400.0);
         float ny = (float) (yBot - (hNow - mn) / (mx - mn) * (yBot - yTop));
         pt.setStyle(Paint.Style.FILL);
         pt.setColor(0xFFFFE682);
-        cv.drawCircle(nx, ny, 2.6f, pt);
+        cv.drawCircle(nx, ny, 3.4f, pt);
         // next high and low, in the order they come
         double[] hi = s.next(ns, true), lo = s.next(ns, false);
         java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("HH:mm", java.util.Locale.US);
         String a = hi == null ? "" : "H " + f.format(new java.util.Date((long) (hi[0] * 1000)));
         String b2 = lo == null ? "" : "L " + f.format(new java.util.Date((long) (lo[0] * 1000)));
         String txt = hi != null && lo != null && lo[0] < hi[0] ? b2 + "    " + a : a + "    " + b2;
-        pt.setTextSize(8.5f);
+        pt.setTextSize(10f);
         pt.setTypeface(android.graphics.Typeface.create("sans-serif-condensed", android.graphics.Typeface.NORMAL));
         pt.setColor(0xFFBED7E6);
-        cv.drawText(txt.trim(), 225, 424.5f, pt);
+        cv.drawText(txt.trim(), 225, 429.5f, pt);
         pt.setTypeface(null);
     }
 
