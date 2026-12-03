@@ -251,8 +251,7 @@ final class Trail {
             v.put("tmoon", "MOON " + Math.round(ma) % 360 + "° " + Astro.dir8(ma) + " · " + Math.round(lit * 100) + "%");
         }
         if (!Double.isNaN(head)) {
-            v.put("thead", Math.round(head) % 360 + "°");
-            v.put("thlab", "FACING " + Astro.dir8(head) + " · " + new SimpleDateFormat("HH:mm", Locale.US).format(new Date(now)));
+            v.put("thead", Math.round(head) % 360 + "° " + Astro.dir8(head));
         }
         v.put("theat", heat(Store.d(p, "temp", Double.NaN), Store.d(p, "hum", Double.NaN)));
         place(p, v, now, lat, lon);
