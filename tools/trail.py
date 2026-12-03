@@ -189,7 +189,7 @@ data = [
     F('tpres', 304, 333, 12, '#C8D2E1', align='START', width=100, font='barlow_medium', sample='1017 hPa'),
     R('rc', 386, 347, 10, '#82DC8C', 'END', 110, 16, 'W GHATS FOREST'),
     F('tterr', 62, 342, 12, '#F0C878', align='START', width=70, font='barlow_medium', sample='HILLS'),
-    F('trel', 62, 355, 12, '#BED7E1', align='START', width=80, font='barlow_medium', sample='REL 340 m'),
+    F('trel', 74, 355, 12, '#BED7E1', align='START', width=80, font='barlow_medium', sample='REL 340 m'),
     F('tl1', 225, 361, 14, '#FFFFFF', width=300, font='barlow_semibold', sample='SINHAGAD FORT 9 km NW \u00b7 1,312 m'),
     F('tl2', 225, 375, 13, '#78E68C', width=280, font='barlow_medium', sample='STORM LOW \u00b7 RAIN 24h 0 mm'),
 ]
