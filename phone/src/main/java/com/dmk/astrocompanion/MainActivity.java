@@ -959,8 +959,22 @@ public class MainActivity extends Activity {
         if (w != null) {
             ui.gap(c, 10);
             String rs = w.getString(Link.K_RSTATE, "");
+            if (rs.startsWith("Refreshing") && w.getLong(Link.K_TIME) > 0) {
+                // "started HH:mm:ss": more than 4 minutes old means the job died or the watch has no internet
+                java.util.regex.Matcher m = java.util.regex.Pattern.compile("started (\\d\\d):(\\d\\d):(\\d\\d)").matcher(rs);
+                if (m.find()) {
+                    java.util.Calendar cal = java.util.Calendar.getInstance();
+                    cal.setTimeInMillis(w.getLong(Link.K_TIME));
+                    cal.set(java.util.Calendar.HOUR_OF_DAY, Integer.parseInt(m.group(1)));
+                    cal.set(java.util.Calendar.MINUTE, Integer.parseInt(m.group(2)));
+                    cal.set(java.util.Calendar.SECOND, Integer.parseInt(m.group(3)));
+                    long mins = (w.getLong(Link.K_TIME) - cal.getTimeInMillis()) / 60000;
+                    if (mins >= 4) rs = "Refresh did not finish (started " + m.group(1) + ":" + m.group(2) + ", " + mins
+                            + " min ago): the watch probably has no internet. Check its Wi-Fi / Bluetooth connection, then try again.";
+                }
+            }
             if (!rs.isEmpty()) {
-                int rc = rs.startsWith("Refreshing") ? Ui.ORANGE : rs.contains("problems") ? Ui.RED : Ui.GREEN;
+                int rc = rs.startsWith("Refreshing") ? Ui.ORANGE : rs.contains("problems") || rs.startsWith("Refresh did not") ? Ui.RED : Ui.GREEN;
                 ui.text(c, rs, 14, rc, ui.med);
                 ui.gap(c, 6);
             }

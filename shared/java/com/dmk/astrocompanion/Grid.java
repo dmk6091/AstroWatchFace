@@ -99,10 +99,13 @@ final class Grid {
         String[] bases = {"https://overpass-api.de/api/interpreter?data=", "https://overpass.private.coffee/api/interpreter?data=",
                 "https://overpass.kumi.systems/api/interpreter?data=", "https://maps.mail.ru/osm/tools/overpass/api/interpreter?data="};
         Exception last = new Exception("no overpass answer");
+        long deadline = System.currentTimeMillis() + 150_000L;   // never spend more than 2.5 minutes on one query
         synchronized (OVP_LOCK) {
             for (int round = 0; round < 2; round++) {
+                if (System.currentTimeMillis() > deadline) break;
                 if (round == 1) Thread.sleep(4000);
                 for (String base : bases) {
+                    if (System.currentTimeMillis() > deadline) break;
                     java.net.HttpURLConnection c = null;
                     try {
                         c = (java.net.HttpURLConnection) new java.net.URL(base + URLEncoder.encode(q, "UTF-8")).openConnection();
@@ -127,6 +130,8 @@ final class Grid {
                             continue;
                         }
                         last = new Exception("mirror " + new java.net.URL(base).getHost() + " sent a non-JSON reply");
+                    } catch (java.net.UnknownHostException ex) {
+                        throw ex;   // no internet name lookup at all: every mirror would fail the same way, give up at once
                     } catch (Exception ex) {
                         last = ex;
                     } finally {
