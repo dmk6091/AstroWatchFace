@@ -715,6 +715,61 @@ public class MainActivity extends Activity {
 
     // ------------------------------------------------------------ tab 2: Watch
 
+    /** One row per download of the last refresh (green ok, red failed, grey cached), the watch's stored place data, and a copy button. */
+    private void diagnosticsCard(LinearLayout content, DataMap w) {
+        LinearLayout c = ui.card(content);
+        ui.label(c, "Diagnostics");
+        ui.gap(c, 8);
+        String status = w.getString(Link.K_STATUS, "").replaceFirst("^\\d\\d:\\d\\d ", "");
+        if (status.isEmpty()) {
+            ui.text(c, "The watch has not reported a refresh yet.", 13, Ui.DIM, ui.med);
+        } else {
+            StringBuilder fails = new StringBuilder();
+            // split at ", " but keep text in brackets together
+            java.util.List<String> parts = new ArrayList<>();
+            int depth = 0, from = 0;
+            for (int i = 0; i < status.length(); i++) {
+                char ch = status.charAt(i);
+                if (ch == '(') depth++;
+                else if (ch == ')') depth = Math.max(0, depth - 1);
+                else if (ch == ',' && depth == 0 && i + 1 < status.length() && status.charAt(i + 1) == ' ') {
+                    parts.add(status.substring(from, i));
+                    from = i + 2;
+                }
+            }
+            parts.add(status.substring(from));
+            for (String part : parts) {
+                String low = part.toLowerCase(Locale.US);
+                boolean bad = low.contains("failed") || low.contains("offline list");
+                boolean cached = low.contains("cached") || low.startsWith("fresh");
+                int col = bad ? Ui.RED : cached ? Ui.DIM : Ui.GREEN;
+                TextView t = ui.text(c, part.trim(), 13, col, ui.med);
+                t.setCompoundDrawablesRelative(Ui.dot(col, ui.dp(7), false), null, null, null);
+                t.setCompoundDrawablePadding(ui.dp(8));
+                t.setPadding(0, ui.dp(2), 0, ui.dp(2));
+                if (bad) fails.append(part.trim()).append("; ");
+            }
+            if (fails.length() == 0) {
+                ui.gap(c, 4);
+                ui.text(c, "Everything in the last refresh worked.", 13, Ui.GREEN, ui.med);
+            }
+        }
+        final String diag = w.getString(Link.K_DIAG, "");
+        if (!diag.isEmpty()) {
+            ui.gap(c, 10);
+            ui.text(c, diag, 12, Ui.DIM, ui.med);
+        }
+        ui.gap(c, 10);
+        final String report = "Astro " + w.getLong(Link.K_APP) + " · Trail " + w.getLong(Link.K_TRAIL, -1) + " · Terra face "
+                + w.getLong(Link.K_FACE, -1) + " · refreshed " + hm(w.getLong(Link.K_REFRESHED)) + "\n"
+                + "Status: " + w.getString(Link.K_STATUS, "") + "\n" + diag;
+        ui.button(c, "Copy report", 0xFF20314F, Ui.WHITE, () -> {
+            android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("Astro watch report", report));
+            android.widget.Toast.makeText(this, "Report copied", android.widget.Toast.LENGTH_SHORT).show();
+        });
+    }
+
     /** The watch's backdrop picture for the live preview (an Asset in the status item). Off the main thread. */
     private void loadFaceBg() {
         final DataMap w = watch;
@@ -920,6 +975,8 @@ public class MainActivity extends Activity {
             ui.gap(c, 6);
             ui.text(c, linkNote, 13, Ui.ORANGE, ui.med);
         }
+
+        if (w != null) diagnosticsCard(content, w);
 
         // tide place
         c = ui.card(content);

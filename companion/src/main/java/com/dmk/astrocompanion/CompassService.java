@@ -255,9 +255,9 @@ public class CompassService extends ComplicationDataSourceService {
     }
 
     /** Curved text on the lower left, lower right and bottom of the rim. The first candidate that fits is used. */
-    private static void rimSides(Canvas cv, Paint pt, double lat, double lon) {
+    private static void rimSides(Canvas cv, Paint pt, SharedPreferences p, double lat, double lon) {
         arcText(cv, pt, Landmarks.site(lat, lon), 235f, true, 0xFFBED7E1, 52f);
-        arcText(cv, pt, Landmarks.pass(lat, lon), 125f, true, 0xFFBED7E1, 52f);
+        arcText(cv, pt, Landmarks.passFor(p, lat, lon), 125f, true, 0xFFBED7E1, 52f);
         arcText(cv, pt, Landmarks.spring(lat, lon), 180f, false, 0xFFBED7E1, 26f);
     }
 
@@ -419,7 +419,7 @@ public class CompassService extends ComplicationDataSourceService {
         boolean isDay = sun[0] <= 0 || sun[1] <= sun[0] || (now >= sun[0] && now <= sun[1]);
         day(b, cv, p, lat, lon, pt, now, !isDay);
         tide(cv, pt, p, now);
-        rimSides(cv, pt, lat, lon);
+        rimSides(cv, pt, p, lat, lon);
         rimTop(cv, pt, lat);   // by night the same terrain, darker (no stars or moon)
         pills(cv, pt);
         double head = Store.d(p, "headDeg", 0);

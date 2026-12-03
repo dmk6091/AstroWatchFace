@@ -84,7 +84,7 @@ final class Grid {
     }
 
     /** Short reason for the status line, e.g. "HTTP 429" or "UnknownHostException". */
-    private static String why(Throwable t) {
+    static String why(Throwable t) {
         String m = String.valueOf(t.getMessage());
         java.util.regex.Matcher x = java.util.regex.Pattern.compile("HTTP \\d+").matcher(m);
         if (x.find()) return x.group();

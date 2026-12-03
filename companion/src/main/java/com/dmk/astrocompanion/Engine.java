@@ -55,6 +55,7 @@ final class Engine {
         double lat = Store.d(p, "lat", 0), lon = Store.d(p, "lon", 0);
         String st = Fetch.all(p, lat, lon, now);
         p.edit().putString("status", new SimpleDateFormat("HH:mm", Locale.US).format(new Date(now)) + " " + st).apply();
+        Diag.log(p, now, st);
         pushUpdates(ctx);
         WatchLink.publish(ctx);
         return st;

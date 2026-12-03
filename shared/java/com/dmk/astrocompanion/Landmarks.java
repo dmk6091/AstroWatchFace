@@ -92,4 +92,19 @@ final class Landmarks {
         if (f.length < 3) return new String[0];
         return new String[]{f[0] + " " + f[1] + " km " + f[2], f[0] + " " + f[1] + " km"};
     }
+
+    /** Prefer the map lookup ("NAME|km|lat|lon" in prefs); fall back to the offline list. */
+    static String[] passFor(android.content.SharedPreferences p, double lat, double lon) {
+        String[] f = p.getString("gPass", "").split("\\|", -1);
+        if (f.length >= 4 && !f[0].isEmpty()) {
+            try {
+                double la = Double.parseDouble(f[2]), lo = Double.parseDouble(f[3]);
+                double km = Quakes.km(lat, lon, la, lo);
+                String dir = Astro.dir8(Trail.bearing(lat, lon, la, lo));
+                return new String[]{f[0] + " " + Math.round(km) + " km " + dir, f[0] + " " + Math.round(km) + " km"};
+            } catch (Exception ignored) {
+            }
+        }
+        return pass(lat, lon);
+    }
 }

@@ -18,7 +18,7 @@ import java.util.Locale;
 final class Geo {
     private static final long DAY = 86_400_000L;
     /** Bump to make every phone/watch look its place up again (e.g. after a fix to a lookup). */
-    private static final int VER = 10;
+    static final int VER = 11;
     /** Terrain grid: N x N elevations over +- SPAN degrees around the place. */
     static final int N = 10;
     static final double SPAN = 0.2;
@@ -33,7 +33,7 @@ final class Geo {
         if (!key.equals(p.getString("gKey", ""))) {
             // a different place (a new data version only re-fetches: old values stay until new ones arrive): never keep the old place's name, river, rock... while the new ones load
             for (String k : new String[]{"gPlace", "gDist", "gPeak", "gRiver", "gHer", "gSan", "gEco", "gRock", "gClim",
-                    "gElev", "gSlope"}) e.remove(k);
+                    "gElev", "gSlope", "gPass"}) e.remove(k);
         }
         StringBuilder st = new StringBuilder();
         int ok = 0, bad = 0;
@@ -101,6 +101,13 @@ final class Geo {
         } catch (Throwable t) {
             Log.w(Store.TAG, "geo terrain: " + t);
             bad++;
+        }
+        try {
+            osmPass(e, lat, lon);
+            st.append("pass ok, ");
+        } catch (Throwable t) {
+            Log.w(Store.TAG, "geo pass: " + t);
+            st.append("pass: offline list (").append(Grid.why(t)).append("), ");
         }
         e.putString("gSea", sea(lat, lon));
         // remember the place only when most of it arrived, so a bad connection retries next time
@@ -180,6 +187,29 @@ final class Geo {
         return out;
     }
 
+
+
+    /** Nearest named mountain pass / ghat within 80 km from OpenStreetMap, stored as "NAME|km|lat|lon". */
+    private static void osmPass(SharedPreferences.Editor e, double lat, double lon) throws Exception {
+        String q = String.format(Locale.US, "[out:json][timeout:40];(node[\"mountain_pass\"=\"yes\"][\"name\"](around:80000,%1$.4f,%2$.4f);"
+                + "node[\"natural\"=\"saddle\"][\"name\"~\"Ghat|Ghaat|Pass|Gap| La$\",i](around:80000,%1$.4f,%2$.4f););out 150;", lat, lon);
+        JSONArray els = new JSONObject(Grid.overpass(q)).getJSONArray("elements");
+        String best = "";
+        double bd = 1e9;
+        for (int i = 0; i < els.length(); i++) {
+            JSONObject o = els.getJSONObject(i);
+            JSONObject tg = o.optJSONObject("tags");
+            if (tg == null || !o.has("lat")) continue;
+            String nm = tg.optString("name:en", tg.optString("name", "")).trim().toUpperCase(Locale.US);
+            if (nm.isEmpty() || nm.length() > 26) continue;
+            double d = Quakes.km(o.getDouble("lat"), o.getDouble("lon"), lat, lon);
+            if (d < bd) {
+                bd = d;
+                best = nm + "|" + Math.round(d) + String.format(Locale.US, "|%.5f|%.5f", o.getDouble("lat"), o.getDouble("lon"));
+            }
+        }
+        e.putString("gPass", best);
+    }
 
     /** Replace a peak's (unreliable) tagged elevation with the terrain model's height at its position. */
     private static String peakDem(String peak) {
