@@ -257,7 +257,7 @@ public class CompassService extends ComplicationDataSourceService {
     /** Curved text on the lower left, lower right and bottom of the rim. The first candidate that fits is used. */
     private static void rimSides(Canvas cv, Paint pt, double lat, double lon) {
         arcText(cv, pt, Landmarks.site(lat, lon), 235f, true, 0xFFBED7E1, 52f);
-        arcText(cv, pt, Landmarks.antipode(lat, lon), 125f, true, 0xFFBED7E1, 52f);
+        arcText(cv, pt, Landmarks.pass(lat, lon), 125f, true, 0xFFBED7E1, 52f);
         arcText(cv, pt, Landmarks.spring(lat, lon), 180f, false, 0xFFBED7E1, 26f);
     }
 
