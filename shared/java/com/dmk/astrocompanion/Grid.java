@@ -120,7 +120,12 @@ final class Grid {
                         }
                         // a busy server often answers 200 with an HTML/XML error page ("runtime error", "too busy"): that is not an answer, try the next mirror
                         String body = sb.toString();
-                        if (body.trim().startsWith("{") && body.contains("\"elements\"")) return body;
+                        if (body.trim().startsWith("{") && body.contains("\"elements\"")) {
+                            // an overloaded server answers {"elements":[], "remark":"runtime error: ..."}: valid JSON but no answer
+                            if (!body.contains("runtime error") && !body.contains("out of memory")) return body;
+                            last = new Exception("mirror " + new java.net.URL(base).getHost() + " ran out of time");
+                            continue;
+                        }
                         last = new Exception("mirror " + new java.net.URL(base).getHost() + " sent a non-JSON reply");
                     } catch (Exception ex) {
                         last = ex;
