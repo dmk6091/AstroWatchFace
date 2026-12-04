@@ -55,7 +55,8 @@ final class Geo {
             Log.w(Store.TAG, "geo osm1: " + t);
             fails.add("map peak/river: " + Grid.why(t));
             try {
-                wikiNature(e, lat, lon);
+                // the map data is better than the Wikidata fallback: never replace values we already have
+                if (p.getString("gPeak", "").isEmpty() || p.getString("gRiver", "").isEmpty()) wikiNature(e, lat, lon);
                 ok++;
             } catch (Throwable t2) {
                 Log.w(Store.TAG, "geo wiki1: " + t2);
@@ -71,7 +72,7 @@ final class Geo {
             Log.w(Store.TAG, "geo osm2: " + t);
             fails.add("map caves/sanctuary: " + Grid.why(t));
             try {
-                wikiHeritage(e, lat, lon);
+                if (p.getString("gHer", "").isEmpty() && p.getString("gSan", "").isEmpty()) wikiHeritage(e, lat, lon);
                 ok++;
             } catch (Throwable t2) {
                 Log.w(Store.TAG, "geo wiki2: " + t2);
