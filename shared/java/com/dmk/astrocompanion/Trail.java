@@ -362,7 +362,6 @@ final class Trail {
         // noon, golden hour and day length from the sunrise and sunset already on the face
         long sr = clock(v.get("srise") == null ? "" : v.get("srise"), now), ss = clock(v.get("sset") == null ? "" : v.get("sset"), now);
         if (sr > 0 && ss > sr) {
-            b.add("NOON " + hm((sr + ss) / 2));
             b.add("GOLDEN " + hm(ss - 46 * 60_000L));
         }
         String dl = v.get("dlen");
@@ -379,12 +378,7 @@ final class Trail {
             }
             b.add("DAY " + w[0]);
         }
-        {   // district and the age of the rock take their turn in the same spot as noon and golden hour
-            String[] gd = split(p.getString("gDist", ""));
-            if (gd.length > 0 && !gd[0].isEmpty()) {
-                String dn = gd[0].toUpperCase(Locale.US);
-                b.add(dn.length() + 9 <= 14 ? dn + " DISTRICT" : dn.length() > 14 ? dn.substring(0, 14) : dn);
-            }
+        {   // the age of the rock takes its turn in the same spot as golden hour and day length
             String age = Geo.rockAge(p.getString("gRock", ""), lat, lon);
             if (!age.isEmpty()) b.add("ROCK " + age);
         }
