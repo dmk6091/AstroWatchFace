@@ -112,6 +112,30 @@ TEMP = '%s ? round([WEATHER.TEMPERATURE]) : "--"' % WXA
 RAIN = '%s ? round([WEATHER.CHANCE_OF_PRECIPITATION]) : "--"' % WXA
 UV = '%s ? round([WEATHER.UV_INDEX]) : "--"' % WXA
 
+
+def _line(x1, y1, x2, y2, w, col):
+    return '<Line startX="%.1f" startY="%.1f" endX="%.1f" endY="%.1f"><Stroke thickness="%.1f" color="%s" cap="ROUND"/></Line>' % (x1, y1, x2, y2, w, col)
+
+def _hand(expr, length, w, col, tail=0):
+    # 100x100 box centred on the dial centre; the hand points up and the box is rotated about its middle
+    body = _line(50, 50 + tail, 50, 50 - length, w + 2.4, '#E6061024') + _line(50, 50 + tail, 50, 50 - length, w, col)
+    return ('<PartDraw x="%d" y="%d" width="100" height="100" pivotX="0.5" pivotY="0.5" angle="0">'
+            '<Transform target="angle" value=%s/>%s</PartDraw>') % (CX - 50, CY - 50, q(expr), body)
+
+CX, CY, RAD = 225, 122, 44
+_ticks = ''
+for _k in range(12):
+    _a = math.radians(_k * 30)
+    _l = 8 if _k % 3 == 0 else 4
+    _ticks += _line(50 + (RAD - _l) * math.sin(_a), 50 - (RAD - _l) * math.cos(_a),
+                    50 + RAD * math.sin(_a), 50 - RAD * math.cos(_a), 2.2 if _k % 3 == 0 else 1.4, '#FFFFFF')
+_ticks_out = _ticks
+ANALOG = ('<PartDraw x="%d" y="%d" width="100" height="100">%s</PartDraw>' % (CX - 50, CY - 50, _ticks)
+          + _hand('[HOUR_0_11] * 30 + [MINUTE] * 0.5', 25, 3.4, '#FFFFFF')
+          + _hand('[MINUTE] * 6 + [SECOND] * 0.1', 37, 2.6, '#FFFFFF')
+          + _hand('[SECOND] * 6', 40, 1.2, '#FFCD78', 8)
+          + '<PartDraw x="%d" y="%d" width="10" height="10"><Ellipse x="0" y="0" width="10" height="10"><Fill color="#FFCD78"/></Ellipse></PartDraw>' % (CX - 5, CY - 5))
+
 ICE, GREEN, SOFT = '#96CDEB', '#78DC82', '#8C96A5'
 STEPS_PCT = '([STEP_COUNT] >= 10000 ? 100 : round([STEP_COUNT] / 100))'
 STEPS_END = '([STEP_COUNT] >= 10000 ? 360 : 360 * [STEP_COUNT] / 10000)'
@@ -127,8 +151,7 @@ ICE, GREEN, SOFT = '#96CDEB', '#78DC82', '#8C96A5'
 active = [
     T(225, 48, '%s%s', ['[BATTERY_PERCENT]', '"%"'], size=11, color=GREEN, font='barlow_medium', width=60, launch='BATTERY_STATUS', sample=['98', '%']),
     T(225, 63, '%s  %s %s', [DOW, '[DAY]', MON], size=20, color=ICE, font='barlow_semibold', width=220, launch='CALENDAR', sample=['SUN', '29', 'NOV']),
-    ('<DigitalClock x="115" y="85" width="220" height="87"><TimeText x="0" y="0" width="220" height="87" format="hh:mm" '
-     'hourFormat="24" align="CENTER"><Font family="barlow_semibold" size="72" color="#FFFFFF"/></TimeText></DigitalClock>'),
+    ANALOG,
     T(225, 206, 'UV %s   \u00b7   %s steps   \u00b7   %s%%', [UV, '[STEP_COUNT]', STEPS_PCT], size=15, color='#FFFFFF',
       font='barlow_semibold', width=262, sample=['6', '8420', '84']),
     T(56, 278, '%s\u00b0', [TEMP], size=38, color='#FFFFFF', font='barlow_semibold', align='START', width=90, sample=['29']),
