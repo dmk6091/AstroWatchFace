@@ -46,6 +46,7 @@ public class MoveService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        Store.p(this).edit().putLong("mvAlive", System.currentTimeMillis()).apply();
         NotificationManager nm = getSystemService(NotificationManager.class);
         nm.createNotificationChannel(new NotificationChannel(CH, "Instant watch refresh", NotificationManager.IMPORTANCE_MIN));
         Notification n = new Notification.Builder(this, CH).setSmallIcon(android.R.drawable.ic_menu_mylocation)
@@ -109,6 +110,7 @@ public class MoveService extends Service {
     }
 
     private static void moved(Context c, Location l) {
+        Store.p(c).edit().putLong("mvCbT", System.currentTimeMillis()).apply();
         tally(c, l);
         SharedPreferences p = Store.p(c);
         float[] d = new float[1];   // the 1.5 km "watch must refetch" rule below
@@ -127,6 +129,7 @@ public class MoveService extends Service {
 
     @Override
     public void onDestroy() {
+        Store.p(this).edit().putLong("mvAlive", 0).apply();
         if (cb != null) {
             try {
                 LocationServices.getFusedLocationProviderClient(this).removeLocationUpdates(cb);

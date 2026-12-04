@@ -440,6 +440,7 @@ public class CompassService extends ComplicationDataSourceService {
     static volatile byte[] lastPng;
 
     static android.graphics.drawable.Icon render(SharedPreferences p, long now, double lat, double lon) {
+        long t0 = System.currentTimeMillis();
         Bitmap b = Bitmap.createBitmap(N, N, Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(b);
         Paint pt = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -457,6 +458,7 @@ public class CompassService extends ComplicationDataSourceService {
         b.compress(Bitmap.CompressFormat.PNG, 100, out);
         byte[] data = out.toByteArray();
         lastPng = data;
+        p.edit().putLong("bgT", now).putLong("bgMs", System.currentTimeMillis() - t0).putString("bgErr", "").apply();
         return android.graphics.drawable.Icon.createWithData(data, 0, data.length);
     }
 
@@ -483,6 +485,10 @@ public class CompassService extends ComplicationDataSourceService {
             }
         } catch (Throwable t) {
             Log.w(Engine.TAG, "compass: " + t);
+            try {
+                Store.p(this).edit().putString("bgErr", System.currentTimeMillis() + " " + t.getClass().getSimpleName() + ": " + t.getMessage()).apply();
+            } catch (Throwable ignored) {
+            }
             data = new NoDataComplicationData();
         }
         try {

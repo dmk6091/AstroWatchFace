@@ -28,6 +28,7 @@ public class LocWorker extends androidx.work.Worker {
     public Result doWork() {
         Context c = getApplicationContext();
         try {
+            Store.p(c).edit().putLong("locJobT", System.currentTimeMillis()).apply();
             Where.update(c);
             push(c);
         } catch (Throwable ignored) {
@@ -45,18 +46,21 @@ public class LocWorker extends androidx.work.Worker {
 
     /** One "key=value" setting message to every connected watch. */
     static void sendRaw(Context c, String payload) {
+        boolean sent = false;
         try {
             {
                 for (Node n : Tasks.await(Wearable.getNodeClient(c).getConnectedNodes(), 10, TimeUnit.SECONDS)) {
                     try {
                         Tasks.await(Wearable.getMessageClient(c).sendMessage(n.getId(), Link.SET,
                                 payload.getBytes(StandardCharsets.UTF_8)), 10, TimeUnit.SECONDS);
+                        sent = true;
                     } catch (Throwable ignored) {
                     }
                 }
             }
         } catch (Throwable ignored) {
         }
+        if (sent) Store.p(c).edit().putLong(payload.startsWith(Link.K_DIST) ? "distSentT" : "locSentT", System.currentTimeMillis()).apply();
     }
 
     static void schedule(Context c) {

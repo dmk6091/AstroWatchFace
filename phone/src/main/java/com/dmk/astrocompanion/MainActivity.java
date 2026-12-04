@@ -760,7 +760,37 @@ public class MainActivity extends Activity {
                 ui.text(c, "Everything in the last refresh worked.", 13, Ui.GREEN, ui.med);
             }
         }
-        final String diag = w.getString(Link.K_DIAG, "");
+        // the phone's own side: tracking, permissions, battery, what was last sent to the watch
+        ui.gap(c, 12);
+        ui.label(c, "This phone");
+        ui.gap(c, 6);
+        final StringBuilder ph = new StringBuilder();
+        SharedPreferences sp = Store.p(this);
+        long nowMs = System.currentTimeMillis();
+        boolean fine = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+        boolean bgLoc = checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED;
+        boolean notif = checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
+        boolean on = MoveService.enabled(this), alive = sp.getLong("mvAlive", 0) > 0;
+        String[][] rows = {
+                {on ? (alive ? "1" : "0") : "2", "Travel tracking: " + (!on ? "switched off" : alive ? "running" : "not running: open Astro once")
+                        + (sp.getLong("mvCbT", 0) > 0 ? " · last location " + hm(sp.getLong("mvCbT", 0)) : "")},
+                {fine && bgLoc ? "1" : "0", "Location permission: " + (!fine ? "not granted" : bgLoc ? "all the time" : "only while open: set \"Allow all the time\"")},
+                {notif ? "1" : "2", "Notifications: " + (notif ? "allowed" : "blocked (the tracking notice is hidden, tracking still works)")},
+                {sp.getLong("locSentT", 0) > 0 ? "1" : "2", "Last position sent to the watch: " + (sp.getLong("locSentT", 0) > 0 ? hm(sp.getLong("locSentT", 0)) : "never")},
+                {sp.getLong("distSentT", 0) > 0 ? "1" : "2", "Today's distance: " + (sp.getString("dyDay", "").equals(new java.text.SimpleDateFormat("yyyyMMdd", Locale.US).format(new java.util.Date()))
+                        ? String.format(Locale.US, "%.1f km", Store.d(sp, "dyKm", 0)) : "none yet") + " · sent to the watch " + (sp.getLong("distSentT", 0) > 0 ? hm(sp.getLong("distSentT", 0)) : "never")},
+                {"2", "Position job (15 min): last ran " + (sp.getLong("locJobT", 0) > 0 ? hm(sp.getLong("locJobT", 0)) : "never")},
+                {"2", "Battery: phone " + phoneBattery() + " · watch " + (w.getInt(Link.K_BATT, -1) >= 0 ? w.getInt(Link.K_BATT) + "%" : "?")},
+        };
+        for (String[] r : rows) {
+            int col = r[0].equals("1") ? Ui.GREEN : r[0].equals("0") ? Ui.RED : Ui.DIM;
+            TextView t = ui.text(c, r[1], 13, col, ui.med);
+            t.setCompoundDrawablesRelative(Ui.dot(col, ui.dp(7), false), null, null, null);
+            t.setCompoundDrawablePadding(ui.dp(8));
+            t.setPadding(0, ui.dp(2), 0, ui.dp(2));
+            ph.append(r[1]).append('\n');
+        }
+        final String diag = w.getString(Link.K_DIAG, "") + "\nThis phone:\n" + ph;
         if (!diag.isEmpty()) {
             ui.gap(c, 10);
             ui.text(c, diag, 12, Ui.DIM, ui.med);
@@ -774,6 +804,17 @@ public class MainActivity extends Activity {
             if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("Astro watch report", report));
             android.widget.Toast.makeText(this, "Report copied", android.widget.Toast.LENGTH_SHORT).show();
         });
+    }
+
+    private String phoneBattery() {
+        try {
+            android.content.Intent bi = registerReceiver(null, new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));
+            int lv = bi.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1), sc = bi.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, 100);
+            boolean saver = getSystemService(android.os.PowerManager.class).isPowerSaveMode();
+            return Math.round(lv * 100f / Math.max(1, sc)) + "%" + (saver ? " (battery saver ON)" : "");
+        } catch (Throwable t) {
+            return "?";
+        }
     }
 
     /** The watch's backdrop picture for the live preview (an Asset in the status item). Off the main thread. */

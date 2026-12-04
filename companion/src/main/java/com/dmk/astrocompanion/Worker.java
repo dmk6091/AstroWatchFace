@@ -24,6 +24,7 @@ public class Worker extends androidx.work.Worker {
     @NonNull
     @Override
     public Result doWork() {
+        Store.p(getApplicationContext()).edit().putLong("wkT", System.currentTimeMillis()).apply();
         Engine.refresh(getApplicationContext(), false);
         // new build on GitHub? (every few hours, when auto-update is on; may restart this app)
         try {

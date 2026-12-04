@@ -97,6 +97,9 @@ final class Grid {
     /** Public Overpass servers queue and refuse often: one request at a time, a long read time, four mirrors, two rounds. */
     /** End of the whole place refresh's map time (0 = none): the three map queries together must not run for ages. */
     static volatile long budgetEnd = 0;
+    /** Which mirror answered last and how fast (for the Diagnostics card). */
+    static volatile String lastMirror = "";
+    static volatile long lastMirrorT = 0;
 
     static String overpass(String q) throws Exception {
         String[] bases = {"https://overpass-api.de/api/interpreter?data=", "https://overpass.private.coffee/api/interpreter?data=",
@@ -112,6 +115,7 @@ final class Grid {
                 for (String base : bases) {
                     if (System.currentTimeMillis() > deadline) break;
                     java.net.HttpURLConnection c = null;
+                    long t0 = System.currentTimeMillis();
                     try {
                         c = (java.net.HttpURLConnection) new java.net.URL(base + URLEncoder.encode(q, "UTF-8")).openConnection();
                         c.setConnectTimeout(8000);
@@ -130,7 +134,11 @@ final class Grid {
                         String body = sb.toString();
                         if (body.trim().startsWith("{") && body.contains("\"elements\"")) {
                             // an overloaded server answers {"elements":[], "remark":"runtime error: ..."}: valid JSON but no answer
-                            if (!body.contains("runtime error") && !body.contains("out of memory")) return body;
+                            if (!body.contains("runtime error") && !body.contains("out of memory")) {
+                                lastMirror = new java.net.URL(base).getHost() + " \u00b7 " + String.format(Locale.US, "%.1f s", (System.currentTimeMillis() - t0) / 1000.0);
+                                lastMirrorT = System.currentTimeMillis();
+                                return body;
+                            }
                             last = new Exception("mirror " + new java.net.URL(base).getHost() + " ran out of time");
                             continue;
                         }
