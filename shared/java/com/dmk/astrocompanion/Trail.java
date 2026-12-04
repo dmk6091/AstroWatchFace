@@ -436,7 +436,9 @@ final class Trail {
             v.put("tterr", cls);
             v.put("trel", "REL " + Math.round(relief / 10.0) * 10 + " m");
             String clm = p.getString("gClim", "");
-            v.put("tlc", cls + (clm.isEmpty() ? "" : " \u00b7 " + clm));
+            // landform with its relief, then the climate name (the short Koppen code is dropped to keep the line short)
+            String cn = clm.replaceAll("\\s+[A-Za-z]{2,3}$", "");
+            v.put("tlc", cls + " " + Math.round(relief / 10.0) * 10 + "m" + (cn.isEmpty() ? "" : " \u00b7 " + cn));
         }
 
         double dec = Math.toDegrees(Astro.subsolar(now)[0]);
