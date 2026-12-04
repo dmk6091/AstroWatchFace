@@ -107,4 +107,49 @@ final class Landmarks {
         }
         return pass(lat, lon);
     }
+
+    // ---- soil type (India's standard classes), nearest sample town within 300 km. Regional approximation.
+    private static final String B = "BLACK SOIL", R = "RED SOIL", LT = "LATERITE SOIL", AL = "ALLUVIAL SOIL", DS = "DESERT SOIL",
+            MT = "MOUNTAIN SOIL", CS = "COASTAL SAND";
+    private static final Object[][] SOIL = {
+            // Deccan, Malwa and Gujarat: black cotton soil
+            {18.5, 73.8, B}, {20.0, 73.8, B}, {19.9, 75.3, B}, {21.1, 79.1, B}, {17.7, 75.9, B}, {20.9, 77.8, B}, {18.4, 76.6, B},
+            {16.7, 74.2, B}, {15.9, 74.5, B}, {15.4, 75.1, B}, {16.2, 77.4, B}, {16.8, 75.7, B}, {22.7, 75.9, B}, {23.2, 75.8, B},
+            {23.3, 77.4, B}, {22.3, 70.8, B}, {21.2, 72.8, B}, {21.0, 75.6, B}, {15.8, 78.0, B}, {16.3, 80.4, B}, {25.2, 75.9, B},
+            {15.1, 76.9, B}, {23.0, 71.0, B},
+            // peninsula and east: red soil
+            {17.4, 78.5, R}, {18.0, 79.6, R}, {13.0, 77.6, R}, {12.3, 76.6, R}, {9.9, 78.1, R}, {13.6, 79.4, R}, {11.7, 78.2, R},
+            {8.7, 77.7, R}, {17.7, 83.3, R}, {23.3, 85.3, R}, {22.8, 86.2, R}, {21.2, 81.6, R}, {22.1, 82.1, R}, {23.2, 79.9, R},
+            {19.1, 82.0, R}, {24.6, 73.7, R}, {25.6, 91.9, R}, {11.7, 92.7, R}, {9.2, 92.8, R}, {11.0, 77.0, R}, {14.5, 75.9, R},
+            {12.9, 79.1, R}, {20.2, 83.5, R}, {18.8, 80.5, R},
+            // west coast, Ghats, Kerala, Odisha hills: laterite
+            {10.0, 76.3, LT}, {11.3, 75.8, LT}, {8.5, 77.0, LT}, {12.9, 74.9, LT}, {15.4, 74.0, LT}, {17.0, 73.3, LT}, {19.1, 72.9, LT},
+            {17.9, 73.7, LT}, {20.3, 85.8, LT}, {8.1, 77.5, LT}, {9.6, 77.0, LT}, {12.5, 75.7, LT}, {21.0, 86.8, LT},
+            // river plains and deltas: alluvial
+            {22.6, 88.4, AL}, {25.6, 85.1, AL}, {25.3, 83.0, AL}, {26.8, 80.9, AL}, {28.6, 77.2, AL}, {27.2, 78.0, AL}, {31.6, 74.9, AL},
+            {30.7, 76.8, AL}, {23.0, 72.6, AL}, {22.3, 73.2, AL}, {26.9, 75.8, AL}, {26.2, 78.2, AL}, {25.4, 81.8, AL}, {26.1, 91.7, AL},
+            {27.5, 95.0, AL}, {24.8, 93.9, AL}, {32.7, 74.9, AL}, {30.3, 78.0, AL}, {13.1, 80.3, AL}, {11.9, 79.8, AL}, {20.5, 86.0, AL},
+            {16.5, 80.6, AL}, {21.5, 87.0, AL}, {26.5, 87.5, AL}, {29.4, 79.5, AL}, {28.4, 79.4, AL}, {29.0, 75.7, AL}, {27.0, 74.2, AL},
+            // desert and cold desert
+            {26.3, 73.0, DS}, {28.0, 73.3, DS}, {26.9, 70.9, DS}, {23.2, 69.7, DS}, {25.7, 71.4, DS}, {34.2, 77.6, DS}, {34.6, 76.1, DS},
+            {32.2, 78.0, DS}, {27.4, 72.0, DS},
+            // Himalaya, Northeast hills: mountain soil
+            {31.1, 77.2, MT}, {32.2, 77.2, MT}, {34.1, 74.8, MT}, {30.7, 79.1, MT}, {27.3, 88.6, MT}, {27.0, 88.3, MT}, {27.1, 93.6, MT},
+            {25.7, 94.1, MT}, {23.7, 92.7, MT}, {31.1, 78.4, MT}, {32.2, 76.3, MT}, {33.8, 75.5, MT}, {29.6, 80.2, MT}, {28.2, 85.0, MT},
+            // coral islands
+            {10.6, 72.6, CS}, {10.1, 73.0, CS}};
+
+    /** Soil class of the nearest sample town (within 300 km), or "" when none is near. */
+    static String soil(double lat, double lon) {
+        String best = "";
+        double bd = 300;
+        for (Object[] r : SOIL) {
+            double d = Quakes.km(lat, lon, (Double) r[0], (Double) r[1]);
+            if (d < bd) {
+                bd = d;
+                best = (String) r[2];
+            }
+        }
+        return best;
+    }
 }

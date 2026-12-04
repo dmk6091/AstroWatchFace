@@ -268,6 +268,17 @@ public class CompassService extends ComplicationDataSourceService {
         arcText(cv, pt, Landmarks.site(lat, lon), 235f, true, 0xFFFFFFFF, 52f, 13f);
         arcText(cv, pt, Landmarks.passFor(p, lat, lon), 125f, true, 0xFFFFFFFF, 52f, 13f);
         arcText(cv, pt, Landmarks.spring(lat, lon), 180f, false, 0xFFFFFFFF, 26f, 12f);
+        // upper left: soil class; upper right: how far you can see, and how much oxygen the air holds at this height
+        String soil = Landmarks.soil(lat, lon);
+        if (!soil.isEmpty()) arcText(cv, pt, new String[]{soil}, 294f, true, 0xFFFFFFFF, 45f, 13f);
+        double alt = Store.d(p, "ground", Double.NaN);
+        if (!Double.isNaN(alt) && alt > -400) {
+            double h = Math.max(alt, 0);
+            long hz = Math.round(3.57 * Math.sqrt(h));              // km to the sea-level horizon from eye height
+            long o2 = Math.round(100 * Math.pow(1 - 2.25577e-5 * h, 5.25588));   // standard atmosphere: air pressure (and oxygen) vs sea level
+            arcText(cv, pt, new String[]{"HORIZON " + hz + " km  \u00b7  OXYGEN " + o2 + "%", "HORIZON " + hz + " km \u00b7 OXYGEN " + o2 + "%",
+                    "HORIZON " + hz + " km \u00b7 O2 " + o2 + "%"}, 66f, true, 0xFFFFFFFF, 50f, 13f);
+        }
     }
 
     /** centre: degrees clockwise from the top. outward: tops of the letters point away from the centre (the bottom reads upright instead). */
