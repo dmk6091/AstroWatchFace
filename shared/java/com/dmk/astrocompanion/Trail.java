@@ -362,7 +362,6 @@ final class Trail {
         // noon, golden hour and day length from the sunrise and sunset already on the face
         long sr = clock(v.get("srise") == null ? "" : v.get("srise"), now), ss = clock(v.get("sset") == null ? "" : v.get("sset"), now);
         if (sr > 0 && ss > sr) {
-            b.add("GOLDEN " + hm(ss - 46 * 60_000L));
         }
         String dl = v.get("dlen");
         if (dl != null && dl.contains("m")) {
