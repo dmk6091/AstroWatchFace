@@ -136,6 +136,44 @@ ANALOG = ('<PartDraw x="%d" y="%d" width="100" height="100">%s</PartDraw>' % (CX
           + _hand('[SECOND] * 6', 40, 1.2, '#FFCD78', 8)
           + '<PartDraw x="%d" y="%d" width="10" height="10"><Ellipse x="0" y="0" width="10" height="10"><Fill color="#FFCD78"/></Ellipse></PartDraw>' % (CX - 5, CY - 5))
 
+
+# ---- edge rings: outer = year progress (+ month marks); inner = battery fill, coloured by temperature, track pattern = air quality
+def _arc(diam, thick, color, end, extra='', alpha=None):
+    tr = '<Transform target="endAngle" value=%s/>' % q(end)
+    al = '<Transform target="alpha" value=%s/>' % q(alpha) if alpha else ''
+    return ('<PartDraw x="0" y="0" width="450" height="450">%s<Arc centerX="225" centerY="225" width="%.1f" height="%.1f" '
+            'startAngle="0" endAngle="360"><Stroke color="%s" thickness="%.1f" cap="BUTT"/>%s</Arc></PartDraw>') % (al, diam, diam, color, thick, tr)
+
+def _radial(r1, r2, deg, w, col):
+    a = math.radians(deg)
+    return _line(225 + r1 * math.sin(a), 225 - r1 * math.cos(a), 225 + r2 * math.sin(a), 225 - r2 * math.cos(a), w, col)
+
+YEAR_END = '360 * (([MONTH] - 1) * 30.44 + [DAY]) / 365'
+BAT_END = '360 * [BATTERY_PERCENT] / 100'
+TW = '[WEATHER.IS_AVAILABLE]'
+TT = '[WEATHER.TEMPERATURE]'
+RO, RI = 223.0, 218.3                       # centre lines of the outer and inner rings (watch px)
+_ring = (_arc(2 * RO, 2.5, '#33FFFFFF', '360') + _arc(2 * RO, 2.5, '#EBEBF5', YEAR_END)
+         + ''.join('<PartDraw x="0" y="0" width="450" height="450">%s</PartDraw>' % _radial(RO - 2.8, RO + 1.9, i * 30, 1.2, '#E6061024') for i in range(12))
+         + _arc(2 * RI, 3.9, '#46EBEBF5', '360'))
+for _cond, _col, _th in (('%s && %s < 20' % (TW, TT), '#4682FF', 3.9), ('(!%s) || (%s >= 20 && %s < 28)' % (TW, TT, TT), '#D7EBFF', 3.9),
+                         ('%s && %s >= 28 && %s < 35' % (TW, TT, TT), '#FFDC32', 3.9), ('%s && %s >= 35 && %s < 40' % (TW, TT, TT), '#FF8C1E', 3.9),
+                         ('%s && %s >= 40' % (TW, TT), '#EB2828', 5.6)):
+    _ring += _arc(2 * RI, _th, _col, BAT_END, alpha='(%s) ? 255 : 0' % _cond)
+RINGS = _ring
+
+# air-quality pattern on the track: moderate = fine ticks, poor = dots (inside the data complication, which holds the packed text)
+_aw, _ao = FIELDS['aqc']
+_AQC = 'subText([COMPLICATION.TEXT], %d, %d)' % (_ao, _ao + 1)
+def _pat(step, length, w, cls):
+    body = ''.join(_radial(RI - 2.0, RI + 2.0, d, w, '#C8EBEBF5') if length else
+                   _line(225 + RI * math.sin(math.radians(d)), 225 - RI * math.cos(math.radians(d)),
+                         225 + RI * math.sin(math.radians(d + .6)), 225 - RI * math.cos(math.radians(d + .6)), w, '#E6F0F0FA')
+                   for d in range(0, 360, step))
+    return ('<PartDraw x="0" y="0" width="450" height="450"><Transform target="alpha" value=%s/>%s</PartDraw>' %
+            (q('%s == "%s" ? 255 : 0' % (_AQC, cls)), body))
+AQ_PATTERN = _pat(6, True, 1.3, 1) + _pat(3, False, 3.0, 2)
+
 ICE, GREEN, SOFT = '#96CDEB', '#78DC82', '#8C96A5'
 STEPS_PCT = '([STEP_COUNT] >= 10000 ? 100 : round([STEP_COUNT] / 100))'
 STEPS_END = '([STEP_COUNT] >= 10000 ? 360 : 360 * [STEP_COUNT] / 10000)'
@@ -149,7 +187,7 @@ def ring(end, color, thick, expr=None):
 
 ICE, GREEN, SOFT = '#96CDEB', '#78DC82', '#8C96A5'
 active = [
-    T(225, 48, '%s%s', ['[BATTERY_PERCENT]', '"%"'], size=11, color=GREEN, font='barlow_medium', width=60, launch='BATTERY_STATUS', sample=['98', '%']),
+    RINGS,
     T(225, 63, '%s  %s %s', [DOW, '[DAY]', MON], size=20, color=ICE, font='barlow_semibold', width=220, launch='CALENDAR', sample=['SUN', '29', 'NOV']),
     ANALOG,
     T(225, 206, 'UV %s   \u00b7   %s steps   \u00b7   %s%%', [UV, '[STEP_COUNT]', STEPS_PCT], size=15, color='#FFFFFF',
@@ -182,6 +220,7 @@ def R(name, x, y, size, color, align, width, slotw, sample):
 
 
 data = [
+    AQ_PATTERN,
     F('tloc', 225, 35, 11, '#C8D7E1', width=190, font='barlow_medium', sample='RAVET \u00b7 18.65\u00b0N 73.74\u00b0E'),
     F('tdl1', 78, 108, 12, GOLD, align='START', width=70, font='barlow_medium', sample='DAY 11h07'),
     F('tdl2', 78, 122, 12, MINT, align='START', width=70, font='barlow_medium', sample='+1m12s/day'),

@@ -1102,6 +1102,22 @@ public class MainActivity extends Activity {
             t.setOnClickListener(v -> set(Link.K_PANEL, k));
         }
 
+        // what the two edge rings on the Trail face mean
+        c = ui.card(content);
+        ui.label(c, "What the edge rings mean");
+        ui.gap(c, 8);
+        ui.text(c, "OUTER RING: the year", 14, Ui.WHITE, ui.semi);
+        ui.text(c, "A light line that fills clockwise from the top as the year goes by (about 92% in early December). The 12 small marks are the months.", 13, Ui.SOFT, ui.med);
+        ui.gap(c, 10);
+        ui.text(c, "INNER RING: watch battery", 14, Ui.WHITE, ui.semi);
+        ui.text(c, "How far the bright part reaches clockwise from the top is the battery. Full circle = 100%.", 13, Ui.SOFT, ui.med);
+        ui.gap(c, 10);
+        ui.text(c, "Colour of the battery part = temperature", 14, Ui.WHITE, ui.semi);
+        ui.text(c, "Blue: under 20\u00b0\nPale (nearly white): 20 to 28\u00b0, also when there is no weather\nYellow: 28 to 35\u00b0\nOrange: 35 to 40\u00b0\nRed and thicker: over 40\u00b0", 13, Ui.SOFT, ui.med);
+        ui.gap(c, 10);
+        ui.text(c, "Pattern on the empty part = air quality", 14, Ui.WHITE, ui.semi);
+        ui.text(c, "Plain faint line: good air (AQI up to 50)\nFine tick marks: moderate (51 to 150)\nDots: poor (above 150)\nThe pattern needs no colours to read.", 13, Ui.SOFT, ui.med);
+
         // switches
         c = ui.card(content);
         ui.toggle(c, "Rain screen by itself", "when rain is under 30 min away", wb(Link.K_RAIN, true), v -> set(Link.K_RAIN, v));

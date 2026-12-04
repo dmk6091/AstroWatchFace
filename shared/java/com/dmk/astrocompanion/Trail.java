@@ -233,6 +233,8 @@ final class Trail {
         // (the Kp space-weather index was removed: no astronomy on this face)
         if (!Double.isNaN(aqi)) m.append(m.length() > 0 ? " · " : "").append("AQI ").append(Math.round(aqi));
         v.put("tl4", m.toString());
+        // air-quality class for the edge ring pattern: 0 good (<=50), 1 moderate (<=150), 2 poor, 9 unknown
+        v.put("aqc", Double.isNaN(aqi) ? "9" : aqi <= 50 ? "0" : aqi <= 150 ? "1" : "2");
         // heat stress: wet-bulb (Stull) and a shade WBGT estimate from temperature and humidity
         double tc = Store.d(p, "temp", Double.NaN), rh = Store.d(p, "hum", Double.NaN), feels = Store.d(p, "feels", Double.NaN);
         if (!Double.isNaN(tc) && !Double.isNaN(rh)) {
