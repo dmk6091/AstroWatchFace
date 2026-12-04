@@ -91,12 +91,19 @@ final class Geo {
             fails.add("ecoregion: " + Grid.why(t));
         }
         try {
-            e.putString("gRock", rock(lat, lon));
+            String rk = rock(lat, lon);
+            e.putString("gRock", rk.isEmpty() ? rockOffline(lat, lon) : rk);   // the online map has gaps (none at Pune): coarse built-in table
             ok++;
         } catch (Throwable t) {
             Log.w(Store.TAG, "geo rock: " + t);
-            bad++;
-            fails.add("rock: " + Grid.why(t));
+            String ro = rockOffline(lat, lon);
+            if (!ro.isEmpty()) {
+                e.putString("gRock", ro);
+                ok++;
+            } else {
+                bad++;
+                fails.add("rock: " + Grid.why(t));
+            }
         }
         try {
             e.putString("gClim", climate(lat, lon, now));
@@ -479,6 +486,31 @@ final class Geo {
         s = s.split("[,;]")[0].trim().toLowerCase(Locale.US);
         s = s.replaceAll("\\b(and|with|\\bor)\\b.*", "").trim();
         return s;
+    }
+
+    /** Coarse built-in rock type by nearest sample town (within 150 km), for where the online geology map has no data. Approximate. */
+    private static final Object[][] ROCK = {
+            {18.5, 73.8, "BASALT"}, {19.1, 72.9, "BASALT"}, {20.0, 73.8, "BASALT"}, {21.1, 79.1, "BASALT"}, {19.9, 75.3, "BASALT"},
+            {16.7, 74.2, "BASALT"}, {17.0, 73.3, "LATERITE"}, {15.4, 74.0, "LATERITE"}, {15.9, 74.5, "BASALT"}, {13.0, 77.6, "GNEISS"},
+            {12.3, 76.6, "GNEISS"}, {17.4, 78.5, "GRANITE"}, {13.1, 80.3, "ALLUVIUM"}, {9.9, 78.1, "GNEISS"}, {10.0, 76.3, "LATERITE"},
+            {13.6, 79.4, "QUARTZITE"}, {17.7, 83.3, "GNEISS"}, {20.3, 85.8, "LATERITE"}, {22.6, 88.4, "ALLUVIUM"}, {23.3, 85.3, "GNEISS"},
+            {21.2, 81.6, "LIMESTONE"}, {23.3, 77.4, "SANDSTONE"}, {22.7, 75.9, "BASALT"}, {23.2, 79.9, "GRANITE"}, {28.6, 77.2, "ALLUVIUM"},
+            {26.8, 80.9, "ALLUVIUM"}, {25.6, 85.1, "ALLUVIUM"}, {26.9, 75.8, "QUARTZITE"}, {26.3, 73.0, "SANDSTONE"}, {27.0, 71.0, "SANDSTONE"},
+            {24.6, 73.7, "SCHIST"}, {23.0, 72.6, "ALLUVIUM"}, {22.3, 70.8, "BASALT"}, {23.2, 69.7, "LIMESTONE"}, {30.7, 76.8, "ALLUVIUM"},
+            {31.1, 77.2, "SLATE"}, {30.3, 78.0, "SANDSTONE"}, {34.2, 77.6, "GRANITE"}, {34.1, 74.8, "LIMESTONE"}, {27.0, 88.3, "GNEISS"},
+            {26.1, 91.7, "GNEISS"}, {25.6, 91.9, "GNEISS"}, {8.1, 77.5, "GNEISS"}, {15.3, 75.1, "SCHIST"}, {16.5, 80.6, "ALLUVIUM"}};
+
+    static String rockOffline(double lat, double lon) {
+        String best = "";
+        double bd = 150;
+        for (Object[] r : ROCK) {
+            double d = Quakes.km(lat, lon, (Double) r[0], (Double) r[1]);
+            if (d < bd) {
+                bd = d;
+                best = (String) r[2];
+            }
+        }
+        return best;
     }
 
     /** Terrain grid for the contour lines, and the slope right here. */

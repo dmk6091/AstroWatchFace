@@ -58,7 +58,7 @@ final class Diag {
         b.append("Pass ").append(v(p, "gPass")).append('\n');
         b.append("Caves ").append(v(p, "gHer")).append('\n');
         b.append("Sanctuary ").append(v(p, "gSan")).append('\n');
-        b.append("Rock ").append(p.getString("gRock", "").isEmpty() ? "(no map data here)" : p.getString("gRock", "")).append(" · climate ").append(v(p, "gClim")).append('\n');
+        b.append("Rock ").append(p.getString("gRock", "").isEmpty() ? "(none)" : p.getString("gRock", "")).append(" · climate ").append(v(p, "gClim")).append('\n');
         b.append("Weather fetched ").append(age(p.getLong("wTime", 0), now)).append('\n');
         String lg = p.getString("statusLog", "");
         if (!lg.isEmpty()) b.append("Recent refreshes:\n").append(lg);
