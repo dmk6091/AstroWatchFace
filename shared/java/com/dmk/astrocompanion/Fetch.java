@@ -201,8 +201,10 @@ final class Fetch {
         st.append(", ").append(Iss.refresh(p, e));
         st.append(", ").append(Quakes.refresh(e));
         st.append(", ").append(Alerts.refresh(p, e, lat, lon, now));
+        Grid.budgetEnd = System.currentTimeMillis() + 120_000L;   // grid and trail lookups share 2 minutes; the place lookup gets its own
         st.append(", ").append(Grid.refresh(p, e, lat, lon, now));
         st.append(", ").append(Trail.refresh(p, e, lat, lon, now));
+        Grid.budgetEnd = 0;
         e.apply();
         e = p.edit();
         runStage();
