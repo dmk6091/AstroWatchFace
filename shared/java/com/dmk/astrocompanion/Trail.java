@@ -233,6 +233,9 @@ final class Trail {
         // (the Kp space-weather index was removed: no astronomy on this face)
         if (!Double.isNaN(aqi)) m.append(m.length() > 0 ? " · " : "").append("AQI ").append(Math.round(aqi));
         v.put("tl4", m.toString());
+        double pm = Store.d(p, "pm25", Double.NaN);
+        v.put("tpm", Double.isNaN(pm) ? "" : "PM2.5 " + Math.round(pm));
+        v.put("tseis", Landmarks.seismic(lat, lon));
         // heat stress: wet-bulb (Stull) and a shade WBGT estimate from temperature and humidity
         double tc = Store.d(p, "temp", Double.NaN), rh = Store.d(p, "hum", Double.NaN), feels = Store.d(p, "feels", Double.NaN);
         if (!Double.isNaN(tc) && !Double.isNaN(rh)) {
@@ -375,6 +378,15 @@ final class Trail {
                 }
             }
             b.add("DAY " + w[0]);
+        }
+        {   // district and the age of the rock take their turn in the same spot as noon and golden hour
+            String[] gd = split(p.getString("gDist", ""));
+            if (gd.length > 0 && !gd[0].isEmpty()) {
+                String dn = gd[0].toUpperCase(Locale.US);
+                b.add(dn.length() + 9 <= 14 ? dn + " DISTRICT" : dn.length() > 14 ? dn.substring(0, 14) : dn);
+            }
+            String age = Geo.rockAge(p.getString("gRock", ""), lat, lon);
+            if (!age.isEmpty()) b.add("ROCK " + age);
         }
         v.put("rb", rot(b, 14, 'R'));
         String eco = p.getString("gEco", "");

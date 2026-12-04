@@ -504,6 +504,15 @@ final class Geo {
             {31.1, 77.2, "SLATE"}, {30.3, 78.0, "SANDSTONE"}, {34.2, 77.6, "GRANITE"}, {34.1, 74.8, "LIMESTONE"}, {27.0, 88.3, "GNEISS"},
             {26.1, 91.7, "GNEISS"}, {25.6, 91.9, "GNEISS"}, {8.1, 77.5, "GNEISS"}, {15.3, 75.1, "SCHIST"}, {16.5, 80.6, "ALLUVIUM"}};
 
+    /** Rough age of the common bedrock types, only where it is well known; "" otherwise. */
+    static String rockAge(String rock, double lat, double lon) {
+        String r = rock == null ? "" : rock.toUpperCase(java.util.Locale.US);
+        if (r.contains("BASALT") && lat > 14 && lat < 24 && lon > 71 && lon < 82) return "66 Ma";   // Deccan Traps
+        if (r.contains("GNEISS") || r.contains("GRANITE")) return lat < 24 && lon > 74 ? "2.5 Ga" : "";
+        if (r.contains("ALLUVIUM")) return "<2 Ma";
+        return "";
+    }
+
     static String rockOffline(double lat, double lon) {
         String best = "";
         double bd = 150;

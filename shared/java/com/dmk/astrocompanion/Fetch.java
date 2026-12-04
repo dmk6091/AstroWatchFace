@@ -102,11 +102,12 @@ final class Fetch {
         }
         try {
             String url = String.format(Locale.US, "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=%.4f"
-                    + "&longitude=%.4f&current=us_aqi&hourly=us_aqi,pm2_5,pm10&past_hours=6&forecast_hours=19"
+                    + "&longitude=%.4f&current=us_aqi,pm2_5&hourly=us_aqi,pm2_5,pm10&past_hours=6&forecast_hours=19"
                     + "&timeformat=unixtime", lat, lon);
             JSONObject aj = new JSONObject(Net.get(url));
             JSONObject cur = aj.getJSONObject("current");
             Store.putD(e, "aqi", cur.optDouble("us_aqi", Double.NaN));
+            Store.putD(e, "pm25", cur.optDouble("pm2_5", Double.NaN));
             try {
                 Topics.save(e, "aq", aj.getJSONObject("hourly"), "us_aqi", "pm2_5", "pm10");
             } catch (Throwable t) {
