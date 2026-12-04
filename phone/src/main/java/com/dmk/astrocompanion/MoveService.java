@@ -65,8 +65,8 @@ public class MoveService extends Service {
                 }
             };
             try {
-                LocationRequest req = new LocationRequest.Builder(Priority.PRIORITY_BALANCED_POWER_ACCURACY, 120_000L)
-                        .setMinUpdateDistanceMeters(1000f).setMinUpdateIntervalMillis(60_000L).build();
+                LocationRequest req = new LocationRequest.Builder(Priority.PRIORITY_BALANCED_POWER_ACCURACY, 60_000L)
+                        .setMinUpdateDistanceMeters(100f).setMinUpdateIntervalMillis(30_000L).build();
                 LocationServices.getFusedLocationProviderClient(this).requestLocationUpdates(req, cb, getMainLooper());
             } catch (Throwable t) {
                 stopSelf();
@@ -75,9 +75,43 @@ public class MoveService extends Service {
         return START_STICKY;
     }
 
-    private static void moved(Context c, Location l) {
+    /** Adds the distance since the last point to today's total; sent to the watch every ~0.5 km. */
+    private static void tally(Context c, Location l) {
         SharedPreferences p = Store.p(c);
-        float[] d = new float[1];
+        String day = new java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(new java.util.Date());
+        double km = p.getString("dyDay", "").equals(day) ? Store.d(p, "dyKm", 0) : 0;
+        double pLa = Store.d(p, "dyLat", Double.NaN), pLo = Store.d(p, "dyLon", Double.NaN);
+        if (!p.getString("dyDay", "").equals(day)) pLa = Double.NaN;   // first point of a new day: no segment from yesterday
+        if (l.hasAccuracy() && l.getAccuracy() > 100f) return;       // a poor fix would add phantom distance
+        double add = 0;
+        if (!Double.isNaN(pLa) && !Double.isNaN(pLo)) {
+            float[] d = new float[1];
+            Location.distanceBetween(pLa, pLo, l.getLatitude(), l.getLongitude(), d);
+            if (d[0] >= 40f && d[0] < 40_000f) add = d[0] / 1000.0;   // ignore GPS jitter under 40 m and teleports
+            else if (d[0] < 40f) return;                              // standing still: keep the old reference point
+        }
+        km += add;
+        SharedPreferences.Editor e = p.edit();
+        Store.putD(e, "dyKm", km);
+        Store.putD(e, "dyLat", l.getLatitude());
+        Store.putD(e, "dyLon", l.getLongitude());
+        e.putString("dyDay", day);
+        boolean send = Math.abs(km - Store.d(p, "dySent", -1)) >= 0.5 || !p.getString("dySentDay", "").equals(day);
+        if (send) {
+            Store.putD(e, "dySent", km);
+            e.putString("dySentDay", day);
+        }
+        e.apply();
+        if (send) {
+            final String payload = Link.K_DIST + "=" + String.format(java.util.Locale.US, "%.2f", km) + "," + day;
+            new Thread(() -> LocWorker.sendRaw(c, payload)).start();
+        }
+    }
+
+    private static void moved(Context c, Location l) {
+        tally(c, l);
+        SharedPreferences p = Store.p(c);
+        float[] d = new float[1];   // the 1.5 km "watch must refetch" rule below
         double oLa = Store.d(p, "mvLat", Double.NaN), oLo = Store.d(p, "mvLon", Double.NaN);
         boolean first = Double.isNaN(oLa) || Double.isNaN(oLo);
         if (!first) Location.distanceBetween(oLa, oLo, l.getLatitude(), l.getLongitude(), d);

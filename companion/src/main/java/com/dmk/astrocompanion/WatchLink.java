@@ -82,6 +82,12 @@ public class WatchLink extends WearableListenerService {
                     }
                     break;
                 }
+                case Link.K_DIST: {
+                    // distance travelled today from the phone's GPS: "km,yyyyMMdd"
+                    String[] dv = v.split(",");
+                    e.putString("dayKm", dv[0]).putString("dayKey", dv[1]);
+                    break;
+                }
                 case Link.K_AUTO:
                 case Link.K_RAIN:
                 case Link.K_COMPASS:

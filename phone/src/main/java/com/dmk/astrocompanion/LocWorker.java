@@ -37,10 +37,16 @@ public class LocWorker extends androidx.work.Worker {
 
     /** Sends the phone's saved position to the watch (which refetches everything when it moved more than ~2 km). */
     static void push(Context c) {
+        SharedPreferences p = Store.p(c);
+        if (Store.hasLocation(p) && !p.getBoolean("locApprox", false)) {
+            sendRaw(c, Link.K_LOC + "=" + Store.d(p, "lat", 0) + "," + Store.d(p, "lon", 0));
+        }
+    }
+
+    /** One "key=value" setting message to every connected watch. */
+    static void sendRaw(Context c, String payload) {
         try {
-            SharedPreferences p = Store.p(c);
-            if (Store.hasLocation(p) && !p.getBoolean("locApprox", false)) {
-                String payload = Link.K_LOC + "=" + Store.d(p, "lat", 0) + "," + Store.d(p, "lon", 0);
+            {
                 for (Node n : Tasks.await(Wearable.getNodeClient(c).getConnectedNodes(), 10, TimeUnit.SECONDS)) {
                     try {
                         Tasks.await(Wearable.getMessageClient(c).sendMessage(n.getId(), Link.SET,

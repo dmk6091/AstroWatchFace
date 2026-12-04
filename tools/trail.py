@@ -182,7 +182,7 @@ data = [
     F('dew', 60, 303, 12, SOFT, align='START', width=100, font='barlow_medium', template='%s', sample='DEW 19\u00b0'),
     F('tclim', 55, 329, 12, '#F0C878', align='START', width=100, font='barlow_medium', sample='SAVANNA Aw'),
     F('thead', 225, 285, 13, '#FFFFFF', font='barlow_semibold', width=70, sample='174\u00b0 SE'),
-    T(225, 320, 'TODAY %s km', ['(round([STEP_COUNT] * 0.0075) / 10)'], size=12, color='#BED7E1', font='barlow_medium', width=160),
+    F('tdy', 225, 320, 12, '#BED7E1', font='barlow_medium', width=160, sample='TODAY 42 km'),
     F('alt', 352, 289, 19, '#FFFFFF', align='START', width=80, font='barlow_semibold', template='%s m', sample='740'),
     F('thr1', 392, 305, 12, '#FFC878', align='END', width=110, font='barlow_medium', sample='HEAT RISK LOW'),
     F('thr2', 392, 319, 12, '#BED7E1', align='END', width=110, font='barlow_medium', sample='FEELS 28\u00b0 \u00b7 WBGT 24'),

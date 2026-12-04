@@ -345,6 +345,16 @@ final class Trail {
         String[] sea = split(p.getString("gSea", ""));
         if (sea.length == 2) a.add("SEA " + sea[0] + " km " + Astro.dir8(Double.parseDouble(sea[1])));
         v.put("ra", rot(a, 16, 'C'));
+        {   // distance travelled today (phone GPS); steps stay on their own line
+            String today = new SimpleDateFormat("yyyyMMdd", Locale.US).format(new Date(now));
+            String km = today.equals(p.getString("dayKey", "")) ? p.getString("dayKm", "") : "";
+            double dk = Double.NaN;
+            try {
+                dk = Double.parseDouble(km);
+            } catch (Exception ignored) {
+            }
+            v.put("tdy", Double.isNaN(dk) ? "TODAY \u2013 km" : "TODAY " + (dk < 10 ? String.format(Locale.US, "%.1f", dk) : String.valueOf(Math.round(dk))) + " km");
+        }
 
         // noon, golden hour and day length from the sunrise and sunset already on the face
         long sr = clock(v.get("srise") == null ? "" : v.get("srise"), now), ss = clock(v.get("sset") == null ? "" : v.get("sset"), now);
