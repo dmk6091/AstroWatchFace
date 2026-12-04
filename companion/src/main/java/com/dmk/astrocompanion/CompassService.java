@@ -339,7 +339,7 @@ public class CompassService extends ComplicationDataSourceService {
             }
         } catch (Exception ignored) {
         }
-        arcText(cv, pt, new String[]{top}, 0f, true, 0xCCE6EBF5, 120f, 9f, 217.5f);
+        arcText(cv, pt, new String[]{top}, 0f, true, 0xFFFFFFFF, 120f, 12f, 215.5f);
         StringBuilder b = new StringBuilder();
         double aqi = Store.d(p, "aqi", Double.NaN);
         if (!Double.isNaN(aqi)) {
@@ -352,7 +352,7 @@ public class CompassService extends ComplicationDataSourceService {
             double wbgt = 0.7 * wb + 0.3 * tc;
             b.append(b.length() > 0 ? "  \u00b7  " : "").append("HEAT RISK ").append(wbgt < 24 ? "LOW" : wbgt < 28 ? "MODERATE" : wbgt < 31 ? "HIGH" : "EXTREME");
         }
-        if (b.length() > 0) arcText(cv, pt, new String[]{b.toString()}, 180f, false, 0xCCE6EBF5, 120f, 9f, 223f);
+        if (b.length() > 0) arcText(cv, pt, new String[]{b.toString()}, 180f, false, 0xFFFFFFFF, 120f, 12f, 224f);
     }
 
     /** The tide strip at the bottom: title, today's curve with a dot for now, next high and low times. */

@@ -241,7 +241,7 @@ data = [
     F('thead', 225, 285, 13, '#FFFFFF', font='barlow_semibold', width=70, sample='174\u00b0 SE'),
     F('tdy', 225, 320, 12, '#BED7E1', font='barlow_medium', width=160, sample='TODAY 42 km'),
     F('alt', 352, 289, 19, '#FFFFFF', align='START', width=80, font='barlow_semibold', template='%s m', sample='740'),
-    F('tasc', 333, 305, 12, '#7FE0A0', align='END', width=70, font='barlow_medium', sample='ASC 178 \u00b7'),
+    F('tasc', 324, 305, 12, '#7FE0A0', align='END', width=70, font='barlow_medium', sample='ASC 178 \u00b7'),
     F('tdsc', 395, 305, 12, '#FFAA6E', align='END', width=70, font='barlow_medium', sample='DESC 265 m'),
     F('thr2', 392, 319, 12, '#BED7E1', align='END', width=110, font='barlow_medium', sample='FEELS 28\u00b0 \u00b7 WBGT 24'),
     F('tpres', 304, 333, 12, '#C8D2E1', align='START', width=100, font='barlow_medium', sample='1017 hPa'),
