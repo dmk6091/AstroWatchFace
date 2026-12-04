@@ -952,6 +952,21 @@ public class MainActivity extends Activity {
                     + "  ·  Trail " + (w.getLong(Link.K_TRAIL, -1) < 0 ? "not installed" : String.valueOf(w.getLong(Link.K_TRAIL, -1))), 14, Ui.SOFT, ui.med);
             ui.gap(col, 4);
             ui.text(col, "refreshed " + hm(w.getLong(Link.K_REFRESHED)) + " · status " + hm(w.getLong(Link.K_TIME)), 13, Ui.DIM, ui.med);
+            long wt = w.getLong(Link.K_REFRESHED);
+            if (wt > 0 && !w.getString(Link.K_RSTATE, "").startsWith("Refreshing")) {
+                // background job runs about every 15 min and fetches only when the data is 25 min old: window = 25..40 min after the last fetch
+                long lo = wt + 25 * 60_000L, hi = wt + 40 * 60_000L, nowMs = System.currentTimeMillis();
+                String nx;
+                int nc = Ui.DIM;
+                if (nowMs > hi) {
+                    nx = "next auto refresh overdue by " + ((nowMs - hi) / 60000) + " min: the watch may be offline or in battery saver";
+                    nc = Ui.ORANGE;
+                } else {
+                    long mins = Math.max(0, (lo - nowMs) / 60000);
+                    nx = "next auto refresh ≈ " + hm(lo) + "–" + hm(hi) + (mins > 0 ? "  (in ~" + mins + " min)" : "  (any moment)");
+                }
+                ui.text(col, nx, 13, nc, ui.med);
+            }
         } else {
             ui.text(col, connected ? "Waiting for the watch… (Astro build 23 or newer needed)" : "Open the Galaxy Wearable app / check Bluetooth",
                     13, Ui.DIM, ui.med);
