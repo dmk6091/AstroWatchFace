@@ -780,6 +780,9 @@ public class MainActivity extends Activity {
                         + (sp.getLong("sendTry", 0) > 0 ? " · last try " + hm(sp.getLong("sendTry", 0)) + (sp.getInt("sendNodes", 0) == 0 ? ": no watch connected" : sp.getString("sendErr", "").isEmpty() ? ": ok" : ": " + sp.getString("sendErr", "")) : "")},
                 {sp.getLong("distSentT", 0) > 0 ? "1" : "2", "Today's distance: " + (sp.getString("dyDay", "").equals(new java.text.SimpleDateFormat("yyyyMMdd", Locale.US).format(new java.util.Date()))
                         ? String.format(Locale.US, "%.1f km", Store.d(sp, "dyKm", 0)) : "none yet") + " · sent to the watch " + (sp.getLong("distSentT", 0) > 0 ? hm(sp.getLong("distSentT", 0)) : "never")},
+                {"2", "Downloads made for the watch (it asks the phone when its own connection fails): "
+                        + getSharedPreferences("watchbatt", MODE_PRIVATE).getInt("relayN", 0)
+                        + (getSharedPreferences("watchbatt", MODE_PRIVATE).getLong("relayT", 0) > 0 ? ", last " + hm(getSharedPreferences("watchbatt", MODE_PRIVATE).getLong("relayT", 0)) : "")},
                 {"2", "Position job (15 min): last ran " + (sp.getLong("locJobT", 0) > 0 ? hm(sp.getLong("locJobT", 0)) : "never")},
                 {"2", "Battery: phone " + phoneBattery() + " · watch " + (w.getInt(Link.K_BATT, -1) >= 0 ? w.getInt(Link.K_BATT) + "%" : "?")},
         };

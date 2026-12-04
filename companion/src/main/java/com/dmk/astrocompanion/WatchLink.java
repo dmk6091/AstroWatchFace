@@ -35,6 +35,8 @@ public class WatchLink extends WearableListenerService {
                 LinkJob.start(c, LinkJob.UPDATE);
             } else if (Link.STATUS_REQ.equals(path)) {
                 publish(c);
+            } else if (Link.GOT.equals(path)) {
+                PhoneProxy.deliver(ev.getData());
             }
         } catch (Throwable t) {
             Log.w(Store.TAG, "link: " + t);

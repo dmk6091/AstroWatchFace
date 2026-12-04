@@ -53,6 +53,8 @@ final class Engine {
         long now = System.currentTimeMillis();
         if (!force && now - p.getLong("wTime", 0) < 25 * 60_000L) return "fresh";
         double lat = Store.d(p, "lat", 0), lon = Store.d(p, "lon", 0);
+        final Context appCtx = ctx.getApplicationContext();
+        Net.relay = (u, ms) -> PhoneProxy.get(appCtx, u, ms);   // when the watch has no connection of its own, the phone downloads for it
         Fetch.stage = () -> {   // show the quick data (weather, tide...) on the face while the slow map lookups still run
             pushUpdates(ctx);
             WatchLink.publish(ctx);
@@ -65,9 +67,30 @@ final class Engine {
         }
         p.edit().putString("status", new SimpleDateFormat("HH:mm", Locale.US).format(new Date(now)) + " " + st).apply();
         Diag.log(p, now, st);
+        retryIfBlank(ctx, p);
         pushUpdates(ctx);
         WatchLink.publish(ctx);
         return st;
+    }
+
+    /** The place lookup failed (no place name): try again in 3 minutes, up to four times, so the face never stays blank for long. */
+    private static void retryIfBlank(Context ctx, SharedPreferences p) {
+        try {
+            if (p.getString("gPlace", "").isEmpty() && Store.hasLocation(p)) {
+                int n = p.getInt("geoRetry", 0);
+                if (n < 4) {
+                    p.edit().putInt("geoRetry", n + 1).apply();
+                    androidx.work.WorkManager.getInstance(ctx.getApplicationContext()).enqueueUniqueWork("link_retry",
+                            androidx.work.ExistingWorkPolicy.REPLACE, new androidx.work.OneTimeWorkRequest.Builder(LinkJob.class)
+                                    .setInitialDelay(3, java.util.concurrent.TimeUnit.MINUTES)
+                                    .setInputData(new androidx.work.Data.Builder().putString("job", LinkJob.REFRESH).build()).build());
+                }
+            } else {
+                p.edit().putInt("geoRetry", 0).apply();
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "retry: " + t);
+        }
     }
 
     static void pushUpdates(Context ctx) {

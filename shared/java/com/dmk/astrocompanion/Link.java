@@ -13,6 +13,8 @@ final class Link {
     static final String STATUS_REQ = "/astro/status-request";
     static final String STATUS = "/astro/status";
     static final String APKS = "/astro/apks";
+    /** The watch asks the phone to download a web address for it (the phone has the better connection); the answer comes back gzipped. */
+    static final String GET = "/astro/get", GOT = "/astro/got";
 
     // status keys
     static final String K_APP = "app", K_FACE = "face", K_TRAIL = "trail", K_STATUS = "status", K_UPD = "upd", K_TIDE = "tideIdx",

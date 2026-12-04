@@ -109,30 +109,17 @@ final class Grid {
         long deadline = System.currentTimeMillis() + 150_000L;   // never spend more than 2.5 minutes on one query
         if (budgetEnd > 0) deadline = Math.min(deadline, budgetEnd);
         if (System.currentTimeMillis() >= deadline) throw new Exception("out of time (map lookups took too long)");
+        String enc = URLEncoder.encode(q, "UTF-8");
         synchronized (OVP_LOCK) {
             for (int round = 0; round < 2; round++) {
-                if (System.currentTimeMillis() > deadline) break;
                 if (round == 1) Thread.sleep(4000);
+                if (System.currentTimeMillis() > deadline) break;
                 for (String base : bases) {
                     if (System.currentTimeMillis() > deadline) break;
-                    java.net.HttpURLConnection c = null;
                     long t0 = System.currentTimeMillis();
                     try {
-                        c = (java.net.HttpURLConnection) new java.net.URL(base + URLEncoder.encode(q, "UTF-8")).openConnection();
-                        c.setConnectTimeout(8000);
-                        c.setReadTimeout(60000);
-                        c.setRequestProperty("User-Agent", Net.UA);
-                        if (c.getResponseCode() != 200) {
-                            last = new Exception("HTTP " + c.getResponseCode());
-                            continue;
-                        }
-                        StringBuilder sb = new StringBuilder();
-                        try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(c.getInputStream(), "UTF-8"))) {
-                            String ln;
-                            while ((ln = r.readLine()) != null) sb.append(ln);
-                        }
-                        // a busy server often answers 200 with an HTML/XML error page ("runtime error", "too busy"): that is not an answer, try the next mirror
-                        String body = sb.toString();
+                        String body = Net.get(base + enc, 8000, 60000);   // direct, or through the phone when the watch has no connection
+                        // a busy server often answers 200 with an HTML/XML error page: that is not an answer, try the next mirror
                         if (body.trim().startsWith("{") && body.contains("\"elements\"")) {
                             // an overloaded server answers {"elements":[], "remark":"runtime error: ..."}: valid JSON but no answer
                             if (!body.contains("runtime error") && !body.contains("out of memory")) {
@@ -141,16 +128,14 @@ final class Grid {
                                 return body;
                             }
                             last = new Exception("mirror " + new java.net.URL(base).getHost() + " ran out of time");
-                            continue;
+                        } else {
+                            last = new Exception("mirror " + new java.net.URL(base).getHost() + " sent a non-JSON reply");
                         }
-                        last = new Exception("mirror " + new java.net.URL(base).getHost() + " sent a non-JSON reply");
                     } catch (java.net.UnknownHostException ex) {
                         last = ex;
                         if (++unknown >= 2) throw ex;   // two mirrors in a row could not even be looked up: no usable internet, give up
                     } catch (Exception ex) {
                         last = ex;
-                    } finally {
-                        if (c != null) c.disconnect();
                     }
                 }
             }

@@ -111,6 +111,11 @@ final class Diag {
         b.append("Weather fetched ").append(age(p.getLong("wTime", 0), now)).append('\n');
         b.append("Connection: ").append(connection(c)).append(p.getLong("dnsBad", 0) > 0
                 ? " · address lookups failing since " + hm(p.getLong("dnsBad", 0)) : " · address lookups ok").append('\n');
+        if (p.getInt("pxN", 0) > 0 || !p.getString("pxErr", "").isEmpty()) {
+            b.append("Downloads through the phone: ").append(p.getInt("pxN", 0)).append(" so far")
+                    .append(p.getLong("pxT", 0) > 0 ? ", last " + hm(p.getLong("pxT", 0)) : "")
+                    .append(p.getString("pxErr", "").isEmpty() ? "" : " · last problem " + p.getString("pxErr", "")).append('\n');
+        }
         b.append("Each source (last ok · failures in 24 h):\n");
         String[] order = {"weather", "air", "tide", "wind", "waves", "windgrid", "iss", "quakes", "gdacs", "sachet", "storm", "pass", "geo", "kp"};
         String sl = p.getString("srcLog", "");
