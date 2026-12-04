@@ -253,7 +253,7 @@ final class Trail {
             v.put("thr1", "HEAT RISK " + lvl);
             // comfort from the apparent temperature (it already counts humidity and wind)
             double ap = Double.isNaN(feels) ? tc : feels;
-            String cf = ap < 10 ? "COLD" : ap < 18 ? "COOL" : ap < 27 ? "COMFORT OK" : ap < 32 ? "WARM" : "TOO HOT";
+            String cf = ap < 10 ? "COLD" : ap < 18 ? "COOL" : ap < 27 ? "MILD" : ap < 32 ? "WARM" : "HOT";
             v.put("thr2", (Double.isNaN(feels) ? "" : "FEELS " + Math.round(feels) + "\u00b0 \u00b7 ") + cf);
         }
         double gust = Store.d(p, "trGust", Double.NaN);
