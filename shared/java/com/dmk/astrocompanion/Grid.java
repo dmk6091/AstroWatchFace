@@ -95,11 +95,16 @@ final class Grid {
     private static final Object OVP_LOCK = new Object();
 
     /** Public Overpass servers queue and refuse often: one request at a time, a long read time, four mirrors, two rounds. */
+    /** End of the whole place refresh's map time (0 = none): the three map queries together must not run for ages. */
+    static volatile long budgetEnd = 0;
+
     static String overpass(String q) throws Exception {
         String[] bases = {"https://overpass-api.de/api/interpreter?data=", "https://overpass.private.coffee/api/interpreter?data=",
                 "https://overpass.kumi.systems/api/interpreter?data=", "https://maps.mail.ru/osm/tools/overpass/api/interpreter?data="};
         Exception last = new Exception("no overpass answer");
         long deadline = System.currentTimeMillis() + 150_000L;   // never spend more than 2.5 minutes on one query
+        if (budgetEnd > 0) deadline = Math.min(deadline, budgetEnd);
+        if (System.currentTimeMillis() >= deadline) throw new Exception("out of time (map lookups took too long)");
         synchronized (OVP_LOCK) {
             for (int round = 0; round < 2; round++) {
                 if (System.currentTimeMillis() > deadline) break;

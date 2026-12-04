@@ -35,6 +35,7 @@ final class Geo {
             for (String k : new String[]{"gPlace", "gDist", "gPeak", "gRiver", "gHer", "gSan", "gEco", "gRock", "gClim",
                     "gElev", "gSlope", "gPass"}) e.remove(k);
         }
+        Grid.budgetEnd = System.currentTimeMillis() + 150_000L;   // all map queries of this refresh share 2.5 minutes
         StringBuilder st = new StringBuilder();
         int ok = 0, bad = 0;
         java.util.List<String> fails = new java.util.ArrayList<>();
@@ -112,6 +113,7 @@ final class Geo {
             bad++;
             fails.add("terrain: " + Grid.why(t));
         }
+        Grid.budgetEnd = System.currentTimeMillis() + 60_000L;   // the pass gets its own minute
         try {
             osmPass(e, lat, lon);
             st.append("pass ok, ");
@@ -119,6 +121,7 @@ final class Geo {
             Log.w(Store.TAG, "geo pass: " + t);
             st.append("pass: offline list (").append(Grid.why(t)).append("), ");
         }
+        Grid.budgetEnd = 0;
         e.putString("gSea", sea(lat, lon));
         // remember the place only when most of it arrived, so a bad connection retries next time
         // the map server (Overpass) is the flaky part: when it failed, look again in 3 hours instead of waiting a week
