@@ -240,8 +240,8 @@ final class Engine {
             Store.putD(e, "eLast", last);
             e.apply();
             v.put("elev", String.valueOf(Math.round(alt)));
-            v.put("tasc", "ASC +" + Math.round(gain) + " m");     // Trail face: climbed / descended today
-            v.put("tdsc", "DESC -" + Math.round(loss) + " m");
+            v.put("tasc", "ASC " + Math.round(gain) + " \u00b7");     // Trail face: climbed / descended today
+            v.put("tdsc", "DESC " + Math.round(loss) + " m");
             v.put("alt", String.valueOf(Math.round(alt)));
             v.put("gain", "+" + Math.round(gain));
             v.put("emax", String.valueOf(Math.round(mx)));

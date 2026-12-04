@@ -187,7 +187,6 @@ def ring(end, color, thick, expr=None):
 
 ICE, GREEN, SOFT = '#96CDEB', '#78DC82', '#8C96A5'
 active = [
-    RINGS,
     T(225, 63, '%s  %s %s', [DOW, '[DAY]', MON], size=20, color=ICE, font='barlow_semibold', width=220, launch='CALENDAR', sample=['SUN', '29', 'NOV']),
     ANALOG,
     T(225, 206, 'UV %s   \u00b7   %s steps   \u00b7   %s%%', [UV, '[STEP_COUNT]', STEPS_PCT], size=15, color='#FFFFFF',
@@ -220,15 +219,11 @@ def R(name, x, y, size, color, align, width, slotw, sample):
 
 
 data = [
-    AQ_PATTERN,
     F('tloc', 225, 35, 11, '#C8D7E1', width=190, font='barlow_medium', sample='RAVET \u00b7 18.65\u00b0N 73.74\u00b0E'),
     F('tdl1', 78, 108, 12, GOLD, align='START', width=70, font='barlow_medium', sample='DAY 11h07'),
     F('tdl2', 78, 122, 12, MINT, align='START', width=70, font='barlow_medium', sample='+1m12s/day'),
     F('thum', 78, 136, 12, BLUE, align='START', width=70, font='barlow_medium', sample='HUM 61%'),
-    F('tasc', 372, 108, 12, '#7FE0A0', align='END', width=80, font='barlow_medium', sample='ASC +120 m'),
-    F('tdsc', 372, 122, 12, '#FFAA6E', align='END', width=80, font='barlow_medium', sample='DESC -85 m'),
     F('tvis', 372, 136, 12, WHITE, align='END', width=70, font='barlow_medium', sample='VIS 9 km'),
-    F('tl4', 376, 162, 11, MINT, align='END', width=110, font='barlow_medium', sample='Kp 2 \u00b7 AQI 126'),
     F('te1', 160, 170, 12, '#78E68C', align='END', width=90, font='barlow_medium', sample='N W GHATS'),
     F('te2', 160, 183, 12, '#78E68C', align='END', width=90, font='barlow_medium', sample='FOREST'),
     F('cdn', 225, 176, 14, '#FFB86B', width=220, font='barlow_medium', sample='SUNSET IN 5h 49m'),
@@ -246,7 +241,8 @@ data = [
     F('thead', 225, 285, 13, '#FFFFFF', font='barlow_semibold', width=70, sample='174\u00b0 SE'),
     F('tdy', 225, 320, 12, '#BED7E1', font='barlow_medium', width=160, sample='TODAY 42 km'),
     F('alt', 352, 289, 19, '#FFFFFF', align='START', width=80, font='barlow_semibold', template='%s m', sample='740'),
-    F('thr1', 392, 305, 12, '#FFC878', align='END', width=110, font='barlow_medium', sample='HEAT RISK LOW'),
+    F('tasc', 333, 305, 12, '#7FE0A0', align='END', width=70, font='barlow_medium', sample='ASC 178 \u00b7'),
+    F('tdsc', 395, 305, 12, '#FFAA6E', align='END', width=70, font='barlow_medium', sample='DESC 265 m'),
     F('thr2', 392, 319, 12, '#BED7E1', align='END', width=110, font='barlow_medium', sample='FEELS 28\u00b0 \u00b7 WBGT 24'),
     F('tpres', 304, 333, 12, '#C8D2E1', align='START', width=100, font='barlow_medium', sample='1017 hPa'),
     R('rc', 386, 347, 10, '#82DC8C', 'END', 110, 16, 'W GHATS FOREST'),
