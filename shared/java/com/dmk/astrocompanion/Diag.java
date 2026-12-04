@@ -56,6 +56,12 @@ final class Diag {
             boolean bad = low.contains("failed") || low.contains("offline list") || (low.startsWith("geo ") && low.contains("("));
             log.append(now).append(' ').append(name).append(' ').append(bad ? 0 : 1).append('\n');
         }
+        // wind, waves and the wind grid only name themselves when they fail: with weather ok and no failure named, they worked
+        if (st.contains("weather ok")) {
+            for (String nm : new String[]{"wind", "waves", "windgrid"}) {
+                if (log.indexOf(" " + nm + " ") < 0) log.append(now).append(' ').append(nm).append(" 1\n");
+            }
+        }
         for (String o : p.getString("srcLog", "").split("\n")) {
             String[] x = o.split(" ");
             if (x.length != 3) continue;
