@@ -251,7 +251,10 @@ final class Trail {
             double wbgt = 0.7 * wb + 0.3 * tc;
             String lvl = wbgt < 24 ? "LOW" : wbgt < 28 ? "MODERATE" : wbgt < 31 ? "HIGH" : "EXTREME";
             v.put("thr1", "HEAT RISK " + lvl);
-            v.put("thr2", (Double.isNaN(feels) ? "" : "FEELS " + Math.round(feels) + "\u00b0 \u00b7 ") + "WBGT " + Math.round(wbgt));
+            // comfort from the apparent temperature (it already counts humidity and wind)
+            double ap = Double.isNaN(feels) ? tc : feels;
+            String cf = ap < 10 ? "COLD" : ap < 18 ? "COOL" : ap < 27 ? "COMFORT OK" : ap < 32 ? "WARM" : "TOO HOT";
+            v.put("thr2", (Double.isNaN(feels) ? "" : "FEELS " + Math.round(feels) + "\u00b0 \u00b7 ") + cf);
         }
         double gust = Store.d(p, "trGust", Double.NaN);
         v.put("tgust", Double.isNaN(gust) ? "" : "GUST " + Math.round(gust));
