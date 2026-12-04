@@ -232,9 +232,16 @@ final class Trail {
         StringBuilder m = new StringBuilder();
         // (the Kp space-weather index was removed: no astronomy on this face)
         if (!Double.isNaN(aqi)) m.append(m.length() > 0 ? " · " : "").append("AQI ").append(Math.round(aqi));
-        v.put("tl4", m.toString());
         double pm = Store.d(p, "pm25", Double.NaN);
-        v.put("tpm", Double.isNaN(pm) ? "" : "PM2.5 " + Math.round(pm));
+        if (!Double.isNaN(pm)) m.append(m.length() > 0 ? " \u00b7 " : "").append("PM2.5 ").append(Math.round(pm));
+        v.put("tl4", m.toString());
+        v.put("tpm", "");
+        // cloud base (spread x 125 m above ground) and fog risk from the temperature / dew point spread
+        double tdb = Store.d(p, "temp", Double.NaN), ddw = Store.d(p, "dew", Double.NaN);
+        if (!Double.isNaN(tdb) && !Double.isNaN(ddw)) {
+            double spread = Math.max(0, tdb - ddw);
+            v.put("tfog", "BASE " + Math.round(spread * 125 / 5.0) * 5 + "m \u00b7 FOG " + (spread < 1.5 ? "HIGH" : spread < 3.5 ? "MED" : "LOW"));
+        }
         v.put("tseis", Landmarks.seismic(lat, lon));
         // heat stress: wet-bulb (Stull) and a shade WBGT estimate from temperature and humidity
         double tc = Store.d(p, "temp", Double.NaN), rh = Store.d(p, "hum", Double.NaN), feels = Store.d(p, "feels", Double.NaN);
@@ -425,6 +432,8 @@ final class Trail {
                     : ground >= 300 ? "PLATEAU" : "PLAINS";
             v.put("tterr", cls);
             v.put("trel", "REL " + Math.round(relief / 10.0) * 10 + " m");
+            String clm = p.getString("gClim", "");
+            v.put("tlc", cls + (clm.isEmpty() ? "" : " \u00b7 " + clm));
         }
 
         double dec = Math.toDegrees(Astro.subsolar(now)[0]);
