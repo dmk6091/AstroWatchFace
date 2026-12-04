@@ -17,6 +17,18 @@ final class Fetch {
 
     private Fetch() {}
 
+    /** Called after the quick downloads (weather, air, tide, wind) so the face shows them before the slow map lookups finish. */
+    static volatile Runnable stage;
+
+    private static void runStage() {
+        try {
+            Runnable r = stage;
+            if (r != null) r.run();
+        } catch (Throwable t) {
+            Log.w(TAG, "stage: " + t);
+        }
+    }
+
     /** Returns a short status line ("weather ok, air ok, ..."). Blocking. */
     static String all(SharedPreferences p, double lat, double lon, long now) {
         StringBuilder st = new StringBuilder();
@@ -183,11 +195,17 @@ final class Fetch {
             Log.w(TAG, "wind grid: " + t);
             st.append(", wind grid failed");
         }
+        e.apply();
+        e = p.edit();
+        runStage();
         st.append(", ").append(Iss.refresh(p, e));
         st.append(", ").append(Quakes.refresh(e));
         st.append(", ").append(Alerts.refresh(p, e, lat, lon, now));
         st.append(", ").append(Grid.refresh(p, e, lat, lon, now));
         st.append(", ").append(Trail.refresh(p, e, lat, lon, now));
+        e.apply();
+        e = p.edit();
+        runStage();
         st.append(", ").append(Geo.refresh(p, e, lat, lon, now));
         try {
             JSONArray pl = new JSONArray(Net.get("https://services.swpc.noaa.gov/products/solar-wind/plasma-2-hour.json"));

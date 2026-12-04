@@ -53,7 +53,16 @@ final class Engine {
         long now = System.currentTimeMillis();
         if (!force && now - p.getLong("wTime", 0) < 25 * 60_000L) return "fresh";
         double lat = Store.d(p, "lat", 0), lon = Store.d(p, "lon", 0);
-        String st = Fetch.all(p, lat, lon, now);
+        Fetch.stage = () -> {   // show the quick data (weather, tide...) on the face while the slow map lookups still run
+            pushUpdates(ctx);
+            WatchLink.publish(ctx);
+        };
+        String st;
+        try {
+            st = Fetch.all(p, lat, lon, now);
+        } finally {
+            Fetch.stage = null;
+        }
         p.edit().putString("status", new SimpleDateFormat("HH:mm", Locale.US).format(new Date(now)) + " " + st).apply();
         Diag.log(p, now, st);
         pushUpdates(ctx);

@@ -250,19 +250,28 @@ public class CompassService extends ComplicationDataSourceService {
         float sweep = (float) Math.toDegrees(len / r);
         android.graphics.Path path = new android.graphics.Path();
         path.addArc(new RectF(225 - r, 225 - r, 225 + r, 225 + r), -90 - sweep / 2, sweep);
+        // thin dark outline first, so the terrain lines cannot swallow the letters, then the white text
+        pt.setStyle(Paint.Style.STROKE);
+        pt.setStrokeWidth(2.6f);
+        pt.setStrokeJoin(Paint.Join.ROUND);
+        pt.setColor(0xE6040A18);
+        cv.drawTextOnPath(txt, path, 0, 0, pt);
+        pt.setStyle(Paint.Style.FILL);
+        pt.setStrokeWidth(0f);
+        pt.setColor(color);
         cv.drawTextOnPath(txt, path, 0, 0, pt);
         pt.setTypeface(null);
     }
 
     /** Curved text on the lower left, lower right and bottom of the rim. The first candidate that fits is used. */
     private static void rimSides(Canvas cv, Paint pt, SharedPreferences p, double lat, double lon) {
-        arcText(cv, pt, Landmarks.site(lat, lon), 235f, true, 0xFFBED7E1, 52f);
-        arcText(cv, pt, Landmarks.passFor(p, lat, lon), 125f, true, 0xFFBED7E1, 52f);
-        arcText(cv, pt, Landmarks.spring(lat, lon), 180f, false, 0xFFBED7E1, 26f);
+        arcText(cv, pt, Landmarks.site(lat, lon), 235f, true, 0xFFFFFFFF, 52f, 13f);
+        arcText(cv, pt, Landmarks.passFor(p, lat, lon), 125f, true, 0xFFFFFFFF, 52f, 13f);
+        arcText(cv, pt, Landmarks.spring(lat, lon), 180f, false, 0xFFFFFFFF, 26f, 12f);
     }
 
     /** centre: degrees clockwise from the top. outward: tops of the letters point away from the centre (the bottom reads upright instead). */
-    private static void arcText(Canvas cv, Paint pt, String[] cands, float centre, boolean outward, int color, float maxSweepDeg) {
+    private static void arcText(Canvas cv, Paint pt, String[] cands, float centre, boolean outward, int color, float maxSweepDeg, float base) {
         if (cands == null || cands.length == 0) return;
         pt.setStyle(Paint.Style.FILL);
         pt.setTypeface(android.graphics.Typeface.create("sans-serif-condensed", android.graphics.Typeface.BOLD));
@@ -270,14 +279,14 @@ public class CompassService extends ComplicationDataSourceService {
         pt.setColor(color);
         float r = outward ? 207f : 216f;
         String txt = cands[cands.length - 1];
-        float size = 11f;
+        float size = base;
         for (String c : cands) {
-            pt.setTextSize(11f);
+            pt.setTextSize(base);
             if (Math.toDegrees(pt.measureText(c) / r) <= maxSweepDeg) { txt = c; break; }
         }
         pt.setTextSize(size);
         // the last candidate may still be too long: shrink it until it fits
-        while (size > 9f && Math.toDegrees(pt.measureText(txt) / r) > maxSweepDeg) {
+        while (size > 10f && Math.toDegrees(pt.measureText(txt) / r) > maxSweepDeg) {
             size -= 0.5f;
             pt.setTextSize(size);
         }

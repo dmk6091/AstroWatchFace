@@ -76,7 +76,7 @@ public class WatchLink extends WearableListenerService {
                     long nw = System.currentTimeMillis();
                     e.putLong("locTime", nw).putLong("phoneLoc", nw).putBoolean("locApprox", false)
                             .putString("locNote", "");
-                    if (!Store.hasLocation(p) || dist[0] > 3000) {
+                    if (!Store.hasLocation(p) || dist[0] > 2000) {
                         e.putLong("wTime", 0);
                         refetch = true;
                     }

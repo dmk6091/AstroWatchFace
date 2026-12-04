@@ -29,6 +29,15 @@ public class LocWorker extends androidx.work.Worker {
         Context c = getApplicationContext();
         try {
             Where.update(c);
+            push(c);
+        } catch (Throwable ignored) {
+        }
+        return Result.success();
+    }
+
+    /** Sends the phone's saved position to the watch (which refetches everything when it moved more than ~2 km). */
+    static void push(Context c) {
+        try {
             SharedPreferences p = Store.p(c);
             if (Store.hasLocation(p) && !p.getBoolean("locApprox", false)) {
                 String payload = Link.K_LOC + "=" + Store.d(p, "lat", 0) + "," + Store.d(p, "lon", 0);
@@ -42,7 +51,6 @@ public class LocWorker extends androidx.work.Worker {
             }
         } catch (Throwable ignored) {
         }
-        return Result.success();
     }
 
     static void schedule(Context c) {

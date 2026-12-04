@@ -120,6 +120,12 @@ public class MainActivity extends Activity {
         buildTabs();
         render();
         LocWorker.schedule(this);
+        MoveService.start(this);
+        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                && !Store.p(this).getBoolean("askedNotif", false)) {
+            Store.p(this).edit().putBoolean("askedNotif", true).apply();
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 3);
+        }
         if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, 1);
         } else if (checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) != PackageManager.PERMISSION_GRANTED) {
@@ -1058,6 +1064,13 @@ public class MainActivity extends Activity {
         ui.toggle(c, "Auto-update the watch", "checks GitHub every 3 hours", wb(Link.K_AUTO, true), v -> set(Link.K_AUTO, v));
         ui.divider(c);
         ui.toggle(c, "Compass on the face", "reading at each refresh", wb(Link.K_COMPASS, true), v -> set(Link.K_COMPASS, v));
+        ui.divider(c);
+        ui.toggle(c, "Instant refresh when I travel", "phone watches for a move of about 1.5 km (small notification, little battery); needs location \"Allow all the time\"",
+                MoveService.enabled(this), v -> {
+                    Store.p(this).edit().putBoolean(MoveService.PREF, v).apply();
+                    if (v) MoveService.start(this);
+                    else MoveService.stop(this);
+                });
 
         // alert range
         c = ui.card(content);
