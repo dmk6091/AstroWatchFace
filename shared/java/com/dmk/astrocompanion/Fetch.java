@@ -238,7 +238,7 @@ final class Fetch {
             st.append(", kp ").append(Double.isNaN(k) ? "?" : String.format(Locale.US, "%.0f", k));
         } catch (Throwable t) {
             Log.w(TAG, "kp: " + t);
-            st.append(", kp failed");
+            st.append(", kp failed (").append(Grid.why(t)).append(")");
         }
         e.apply();
         return st.toString();

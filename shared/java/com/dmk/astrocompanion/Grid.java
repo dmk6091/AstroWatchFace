@@ -105,6 +105,7 @@ final class Grid {
         String[] bases = {"https://overpass-api.de/api/interpreter?data=", "https://overpass.private.coffee/api/interpreter?data=",
                 "https://overpass.kumi.systems/api/interpreter?data=", "https://maps.mail.ru/osm/tools/overpass/api/interpreter?data="};
         Exception last = new Exception("no overpass answer");
+        int unknown = 0;
         long deadline = System.currentTimeMillis() + 150_000L;   // never spend more than 2.5 minutes on one query
         if (budgetEnd > 0) deadline = Math.min(deadline, budgetEnd);
         if (System.currentTimeMillis() >= deadline) throw new Exception("out of time (map lookups took too long)");
@@ -144,7 +145,8 @@ final class Grid {
                         }
                         last = new Exception("mirror " + new java.net.URL(base).getHost() + " sent a non-JSON reply");
                     } catch (java.net.UnknownHostException ex) {
-                        throw ex;   // no internet name lookup at all: every mirror would fail the same way, give up at once
+                        last = ex;
+                        if (++unknown >= 2) throw ex;   // two mirrors in a row could not even be looked up: no usable internet, give up
                     } catch (Exception ex) {
                         last = ex;
                     } finally {

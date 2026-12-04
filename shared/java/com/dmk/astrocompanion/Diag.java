@@ -65,7 +65,7 @@ final class Diag {
             }
         }
         e.putString("srcLog", log.toString());
-        boolean dnsBad = st.contains("resolve host") || st.contains("UnknownHost");
+        boolean dnsBad = st.contains("weather failed") && st.contains("resolve host");
         if (dnsBad && p.getLong("dnsBad", 0) == 0) e.putLong("dnsBad", now);
         else if (!dnsBad && st.contains("weather ok")) e.putLong("dnsBad", 0);
         if (Grid.lastMirrorT > 0) e.putString("mapSrv", Grid.lastMirror + " \u00b7 " + hm(Grid.lastMirrorT));
@@ -104,7 +104,7 @@ final class Diag {
         b.append("Place ").append(v(p, "gPlace")).append('\n');
         b.append("River ").append(v(p, "gRiver")).append('\n');
         b.append("Peak ").append(v(p, "gPeak")).append('\n');
-        b.append("Pass ").append(v(p, "gPass")).append('\n');
+        b.append("Pass ").append(p.getString("gPass", "").isEmpty() ? "(none from the map: built-in list in use)" : p.getString("gPass", "")).append('\n');
         b.append("Caves ").append(v(p, "gHer")).append('\n');
         b.append("Sanctuary ").append(v(p, "gSan")).append('\n');
         b.append("Rock ").append(p.getString("gRock", "").isEmpty() ? "(none)" : p.getString("gRock", "")).append(" · climate ").append(v(p, "gClim")).append('\n');

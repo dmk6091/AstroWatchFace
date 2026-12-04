@@ -776,7 +776,8 @@ public class MainActivity extends Activity {
                         + (sp.getLong("mvCbT", 0) > 0 ? " · last location " + hm(sp.getLong("mvCbT", 0)) : "")},
                 {fine && bgLoc ? "1" : "0", "Location permission: " + (!fine ? "not granted" : bgLoc ? "all the time" : "only while open: set \"Allow all the time\"")},
                 {notif ? "1" : "2", "Notifications: " + (notif ? "allowed" : "blocked (the tracking notice is hidden, tracking still works)")},
-                {sp.getLong("locSentT", 0) > 0 ? "1" : "2", "Last position sent to the watch: " + (sp.getLong("locSentT", 0) > 0 ? hm(sp.getLong("locSentT", 0)) : "never")},
+                {sp.getLong("locSentT", 0) > 0 ? "1" : "2", "Last position sent to the watch: " + (sp.getLong("locSentT", 0) > 0 ? hm(sp.getLong("locSentT", 0)) : "never")
+                        + (sp.getLong("sendTry", 0) > 0 ? " · last try " + hm(sp.getLong("sendTry", 0)) + (sp.getInt("sendNodes", 0) == 0 ? ": no watch connected" : sp.getString("sendErr", "").isEmpty() ? ": ok" : ": " + sp.getString("sendErr", "")) : "")},
                 {sp.getLong("distSentT", 0) > 0 ? "1" : "2", "Today's distance: " + (sp.getString("dyDay", "").equals(new java.text.SimpleDateFormat("yyyyMMdd", Locale.US).format(new java.util.Date()))
                         ? String.format(Locale.US, "%.1f km", Store.d(sp, "dyKm", 0)) : "none yet") + " · sent to the watch " + (sp.getLong("distSentT", 0) > 0 ? hm(sp.getLong("distSentT", 0)) : "never")},
                 {"2", "Position job (15 min): last ran " + (sp.getLong("locJobT", 0) > 0 ? hm(sp.getLong("locJobT", 0)) : "never")},
