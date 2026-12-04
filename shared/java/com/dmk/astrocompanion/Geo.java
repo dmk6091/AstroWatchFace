@@ -35,7 +35,7 @@ final class Geo {
             for (String k : new String[]{"gPlace", "gDist", "gPeak", "gRiver", "gHer", "gSan", "gEco", "gRock", "gClim",
                     "gElev", "gSlope", "gPass"}) e.remove(k);
         }
-        Grid.budgetEnd = System.currentTimeMillis() + 150_000L;   // all map queries of this refresh share 2.5 minutes
+        Grid.budgetEnd = System.currentTimeMillis() + 75_000L;   // all map queries of this refresh share 75 s: every one has an offline fallback
         StringBuilder st = new StringBuilder();
         int ok = 0, bad = 0;
         java.util.List<String> fails = new java.util.ArrayList<>();
@@ -138,7 +138,7 @@ final class Geo {
         }
         e.apply();
         Fetch.runStage();
-        Grid.budgetEnd = System.currentTimeMillis() + 60_000L;   // the pass gets its own minute
+        Grid.budgetEnd = System.currentTimeMillis() + 30_000L;   // the pass gets its own 30 s
         try {
             osmPass(e, lat, lon);
             st.append("pass ok, ");
@@ -150,7 +150,7 @@ final class Geo {
         e.putString("gSea", sea(lat, lon));
         // remember the place only when most of it arrived, so a bad connection retries next time
         // the map server (Overpass) is the flaky part: when it failed, look again in 3 hours instead of waiting a week
-        if (ok >= 5) e.putInt("gVer", VER).putString("gKey", key).putLong("gT", osm ? now : now - 7 * DAY + 30 * 60_000L);
+        if (ok >= 5) e.putInt("gVer", VER).putString("gKey", key).putLong("gT", osm ? now : now - 7 * DAY + 180 * 60_000L);
         st.append("geo ").append(ok).append("/").append(ok + bad);
         if (!fails.isEmpty()) st.append(" (").append(String.join("; ", fails)).append(")");
         return st.toString();

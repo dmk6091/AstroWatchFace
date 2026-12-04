@@ -118,7 +118,7 @@ final class Grid {
                     if (System.currentTimeMillis() > deadline) break;
                     long t0 = System.currentTimeMillis();
                     try {
-                        String body = Net.get(base + enc, 8000, 60000);   // direct, or through the phone when the watch has no connection
+                        String body = Net.get(base + enc, 8000, (int) Math.max(5000, Math.min(30000, deadline - System.currentTimeMillis())));   // direct, or through the phone when the watch has no connection
                         // a busy server often answers 200 with an HTML/XML error page: that is not an answer, try the next mirror
                         if (body.trim().startsWith("{") && body.contains("\"elements\"")) {
                             // an overloaded server answers {"elements":[], "remark":"runtime error: ..."}: valid JSON but no answer
