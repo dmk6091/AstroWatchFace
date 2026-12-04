@@ -265,12 +265,15 @@ public class CompassService extends ComplicationDataSourceService {
 
     /** Curved text on the lower left, lower right and bottom of the rim. The first candidate that fits is used. */
     private static void rimSides(Canvas cv, Paint pt, SharedPreferences p, double lat, double lon) {
-        arcText(cv, pt, Landmarks.site(lat, lon), 235f, true, 0xFFFFFFFF, 52f, 13f);
-        arcText(cv, pt, Landmarks.passFor(p, lat, lon), 125f, true, 0xFFFFFFFF, 52f, 13f);
-        arcText(cv, pt, Landmarks.spring(lat, lon), 180f, false, 0xFFFFFFFF, 26f, 12f);
-        // upper left: soil class; upper right: how far you can see, and how much oxygen the air holds at this height
+        // left side, going up: nearest landmark (centred at 235 deg), then soil type right after it, then the hot spring right after that
+        float s1 = arcText(cv, pt, Landmarks.site(lat, lon), 235f, true, 0xFFFFFFFF, 52f, 13f);
+        float end = 235f + s1 / 2 + 2.5f;
         String soil = Landmarks.soil(lat, lon);
-        if (!soil.isEmpty()) arcText(cv, pt, new String[]{soil}, 294f, true, 0xFFFFFFFF, 45f, 13f);
+        if (!soil.isEmpty()) end += 2.5f + arcText(cv, pt, new String[]{soil}, 0f, true, 0xFFFFFFFF, 45f, 13f, 0f, end);
+        float room = 312f - end;          // the Tropic / Equator text starts at about 315 deg
+        if (room >= 14f) arcText(cv, pt, Landmarks.spring(lat, lon), 0f, true, 0xFFFFFFFF, Math.min(36f, room), 12f, 0f, end);
+        arcText(cv, pt, Landmarks.passFor(p, lat, lon), 125f, true, 0xFFFFFFFF, 52f, 13f);
+        // upper right: how far you can see, and how much oxygen the air holds at this height
         double alt = Store.d(p, "ground", Double.NaN);
         if (!Double.isNaN(alt) && alt > -400) {
             double h = Math.max(alt, 0);
@@ -282,12 +285,17 @@ public class CompassService extends ComplicationDataSourceService {
     }
 
     /** centre: degrees clockwise from the top. outward: tops of the letters point away from the centre (the bottom reads upright instead). */
-    private static void arcText(Canvas cv, Paint pt, String[] cands, float centre, boolean outward, int color, float maxSweepDeg, float base) {
-        arcText(cv, pt, cands, centre, outward, color, maxSweepDeg, base, 0f);
+    private static float arcText(Canvas cv, Paint pt, String[] cands, float centre, boolean outward, int color, float maxSweepDeg, float base) {
+        return arcText(cv, pt, cands, centre, outward, color, maxSweepDeg, base, 0f, Float.NaN);
     }
 
-    private static void arcText(Canvas cv, Paint pt, String[] cands, float centre, boolean outward, int color, float maxSweepDeg, float base, float rOver) {
-        if (cands == null || cands.length == 0) return;
+    private static float arcText(Canvas cv, Paint pt, String[] cands, float centre, boolean outward, int color, float maxSweepDeg, float base, float rOver) {
+        return arcText(cv, pt, cands, centre, outward, color, maxSweepDeg, base, rOver, Float.NaN);
+    }
+
+    /** startAt (degrees clockwise from the top, outward text only): when set, the text begins there instead of being centred. Returns the sweep used. */
+    private static float arcText(Canvas cv, Paint pt, String[] cands, float centre, boolean outward, int color, float maxSweepDeg, float base, float rOver, float startAt) {
+        if (cands == null || cands.length == 0) return 0f;
         pt.setStyle(Paint.Style.FILL);
         pt.setTypeface(android.graphics.Typeface.create("sans-serif-condensed", android.graphics.Typeface.BOLD));
         pt.setTextAlign(Paint.Align.LEFT);
@@ -308,7 +316,7 @@ public class CompassService extends ComplicationDataSourceService {
         float sweep = (float) Math.toDegrees(pt.measureText(txt) / r);
         android.graphics.Path path = new android.graphics.Path();
         // canvas angles: 0 = east, clockwise; the top of the watch is -90
-        float mid = centre - 90f;
+        float mid = (Float.isNaN(startAt) ? centre : startAt + sweep / 2) - 90f;
         if (outward) path.addArc(new RectF(225 - r, 225 - r, 225 + r, 225 + r), mid - sweep / 2, sweep);   // clockwise
         else path.addArc(new RectF(225 - r, 225 - r, 225 + r, 225 + r), mid + sweep / 2, -sweep);          // counter-clockwise: reads left to right
         pt.setStyle(Paint.Style.STROKE);   // thin dark outline first so terrain lines cannot swallow the letters
@@ -321,6 +329,7 @@ public class CompassService extends ComplicationDataSourceService {
         pt.setColor(color);
         cv.drawTextOnPath(txt, path, 0, 0, pt);
         pt.setTypeface(null);
+        return sweep;
     }
 
     /** Faint small text on the very edge: top = year and watch battery, bottom = air quality and heat risk. */
