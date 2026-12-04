@@ -20,7 +20,7 @@ final class Fetch {
     /** Called after the quick downloads (weather, air, tide, wind) so the face shows them before the slow map lookups finish. */
     static volatile Runnable stage;
 
-    private static void runStage() {
+    static void runStage() {
         try {
             Runnable r = stage;
             if (r != null) r.run();

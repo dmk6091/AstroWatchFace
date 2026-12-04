@@ -49,39 +49,6 @@ final class Geo {
             fails.add("place: " + Grid.why(t));
         }
         try {
-            osmNature(e, lat, lon);
-            ok++;
-        } catch (Throwable t) {
-            Log.w(Store.TAG, "geo osm1: " + t);
-            fails.add("map peak/river: " + Grid.why(t));
-            try {
-                // the map data is better than the Wikidata fallback: never replace values we already have
-                if (p.getString("gPeak", "").isEmpty() || p.getString("gRiver", "").isEmpty()) wikiNature(e, lat, lon);
-                ok++;
-            } catch (Throwable t2) {
-                Log.w(Store.TAG, "geo wiki1: " + t2);
-                bad++;
-            fails.add("peak/river: " + Grid.why(t2));
-            }
-            osm = false;
-        }
-        try {
-            osmHeritage(e, lat, lon);
-            ok++;
-        } catch (Throwable t) {
-            Log.w(Store.TAG, "geo osm2: " + t);
-            fails.add("map caves/sanctuary: " + Grid.why(t));
-            try {
-                if (p.getString("gHer", "").isEmpty() && p.getString("gSan", "").isEmpty()) wikiHeritage(e, lat, lon);
-                ok++;
-            } catch (Throwable t2) {
-                Log.w(Store.TAG, "geo wiki2: " + t2);
-                bad++;
-            fails.add("caves/sanctuary: " + Grid.why(t2));
-            }
-            osm = false;
-        }
-        try {
             String eco = ecoregion(lat, lon);
             e.putString("gEco", eco);
             ok++;
@@ -121,6 +88,43 @@ final class Geo {
             bad++;
             fails.add("terrain: " + Grid.why(t));
         }
+        e.apply();   // place name, ecoregion, rock, climate and terrain are on the face before the slow map lookups start
+        Fetch.runStage();
+        try {
+            osmNature(e, lat, lon);
+            ok++;
+        } catch (Throwable t) {
+            Log.w(Store.TAG, "geo osm1: " + t);
+            fails.add("map peak/river: " + Grid.why(t));
+            try {
+                // the map data is better than the Wikidata fallback: never replace values we already have
+                if (p.getString("gPeak", "").isEmpty() || p.getString("gRiver", "").isEmpty()) wikiNature(e, lat, lon);
+                ok++;
+            } catch (Throwable t2) {
+                Log.w(Store.TAG, "geo wiki1: " + t2);
+                bad++;
+            fails.add("peak/river: " + Grid.why(t2));
+            }
+            osm = false;
+        }
+        try {
+            osmHeritage(e, lat, lon);
+            ok++;
+        } catch (Throwable t) {
+            Log.w(Store.TAG, "geo osm2: " + t);
+            fails.add("map caves/sanctuary: " + Grid.why(t));
+            try {
+                if (p.getString("gHer", "").isEmpty() && p.getString("gSan", "").isEmpty()) wikiHeritage(e, lat, lon);
+                ok++;
+            } catch (Throwable t2) {
+                Log.w(Store.TAG, "geo wiki2: " + t2);
+                bad++;
+            fails.add("caves/sanctuary: " + Grid.why(t2));
+            }
+            osm = false;
+        }
+        e.apply();
+        Fetch.runStage();
         Grid.budgetEnd = System.currentTimeMillis() + 60_000L;   // the pass gets its own minute
         try {
             osmPass(e, lat, lon);
