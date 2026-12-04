@@ -258,7 +258,7 @@ public class CompassService extends ComplicationDataSourceService {
         cv.drawTextOnPath(txt, path, 0, 0, pt);
         pt.setStyle(Paint.Style.FILL);
         pt.setStrokeWidth(0f);
-        pt.setColor(color);
+        pt.setColor(0xFFFFE6A0);
         cv.drawTextOnPath(txt, path, 0, 0, pt);
         pt.setTypeface(null);
     }
@@ -296,6 +296,14 @@ public class CompassService extends ComplicationDataSourceService {
         float mid = centre - 90f;
         if (outward) path.addArc(new RectF(225 - r, 225 - r, 225 + r, 225 + r), mid - sweep / 2, sweep);   // clockwise
         else path.addArc(new RectF(225 - r, 225 - r, 225 + r, 225 + r), mid + sweep / 2, -sweep);          // counter-clockwise: reads left to right
+        pt.setStyle(Paint.Style.STROKE);   // thin dark outline first so terrain lines cannot swallow the letters
+        pt.setStrokeWidth(2.6f);
+        pt.setStrokeJoin(Paint.Join.ROUND);
+        pt.setColor(0xE6040A18);
+        cv.drawTextOnPath(txt, path, 0, 0, pt);
+        pt.setStyle(Paint.Style.FILL);
+        pt.setStrokeWidth(0f);
+        pt.setColor(color);
         cv.drawTextOnPath(txt, path, 0, 0, pt);
         pt.setTypeface(null);
     }
