@@ -107,20 +107,33 @@ final class Geo {
             }
             osm = false;
         }
-        try {
-            osmHeritage(e, lat, lon);
+        try {   // caves and heritage: a light query of its own
+            osmCaves(e, lat, lon);
             ok++;
         } catch (Throwable t) {
             Log.w(Store.TAG, "geo osm2: " + t);
-            fails.add("map caves/sanctuary: " + Grid.why(t));
-            try {
-                if (p.getString("gHer", "").isEmpty() && p.getString("gSan", "").isEmpty()) wikiHeritage(e, lat, lon);
-                ok++;
-            } catch (Throwable t2) {
-                Log.w(Store.TAG, "geo wiki2: " + t2);
-                bad++;
-            fails.add("caves/sanctuary: " + Grid.why(t2));
+            fails.add("map caves: " + Grid.why(t));
+            if (p.getString("gHer", "").isEmpty() || !key.equals(p.getString("gKey", ""))) {
+                String off = Sites.cave(lat, lon);
+                if (off.isEmpty()) {
+                    try {
+                        wikiHeritage(e, lat, lon);
+                    } catch (Throwable t2) {
+                        Log.w(Store.TAG, "geo wiki2: " + t2);
+                    }
+                } else e.putString("gHer", off);
             }
+            bad++;
+            osm = false;
+        }
+        try {   // sanctuaries: separate, so a slow one cannot block the caves
+            osmSanct(e, lat, lon);
+            ok++;
+        } catch (Throwable t) {
+            Log.w(Store.TAG, "geo osm3: " + t);
+            fails.add("map sanctuary: " + Grid.why(t));
+            if (p.getString("gSan", "").isEmpty() || !key.equals(p.getString("gKey", ""))) e.putString("gSan", Sites.sanctuary(lat, lon));
+            bad++;
             osm = false;
         }
         e.apply();
@@ -358,16 +371,14 @@ final class Geo {
         e.putString("gRiver", river).putString("gPeak", peakDem(peak));
     }
 
-    /** Nearest heritage site (caves, forts, temples) and nearest nature reserve. */
-    private static void osmHeritage(SharedPreferences.Editor e, double lat, double lon) throws Exception {
-        String q = String.format(Locale.US, "[out:json][timeout:30];("
+    /** Nearest cave or heritage site (nodes and small areas only: a light query). */
+    private static void osmCaves(SharedPreferences.Editor e, double lat, double lon) throws Exception {
+        String q = String.format(Locale.US, "[out:json][timeout:25];("
                 + "nwr[\"natural\"=\"cave_entrance\"][\"name\"](around:40000,%1$.4f,%2$.4f);"
-                + "nwr[\"historic\"~\"^(archaeological_site|ruins|monument)$\"][\"name\"](around:30000,%1$.4f,%2$.4f);"
-                + "nwr[\"boundary\"=\"protected_area\"][\"name\"](around:60000,%1$.4f,%2$.4f);"
-                + "nwr[\"leisure\"=\"nature_reserve\"][\"name\"](around:60000,%1$.4f,%2$.4f););out center tags 300;", lat, lon);
+                + "nwr[\"historic\"~\"^(archaeological_site|ruins|monument)$\"][\"name\"](around:30000,%1$.4f,%2$.4f););out center tags 150;", lat, lon);
         JSONArray els = new JSONObject(Grid.overpass(q)).getJSONArray("elements");
-        String her = "", san = "";
-        double hd = 1e9, sd = 1e9;
+        String her = "";
+        double hd = 1e9;
         for (int i = 0; i < els.length(); i++) {
             JSONObject o = els.getJSONObject(i);
             JSONObject tg = o.optJSONObject("tags");
@@ -375,21 +386,39 @@ final class Geo {
             double[] c = center(o);
             if (Double.isNaN(c[0]) || Double.isNaN(c[1])) continue;
             double d = Quakes.km(c[0], c[1], lat, lon);
-            if (tg.has("boundary") || tg.has("leisure")) {
-                if (d < sd) {
-                    sd = d;
-                    san = nm(tg) + "|" + Math.round(d);
-                }
-            } else {
-                // caves first: a cave is worth more than a ruin
-                double dd = "cave_entrance".equals(tg.optString("natural")) ? d : d + 8;
-                if (dd < hd) {
-                    hd = dd;
-                    her = nm(tg) + "|" + Math.round(d) + "|" + ("cave_entrance".equals(tg.optString("natural")) ? "C" : "H");
-                }
+            boolean cave = "cave_entrance".equals(tg.optString("natural"));
+            double dd = cave ? d : d + 8;   // a cave is worth more than a ruin
+            if (dd < hd) {
+                hd = dd;
+                her = nm(tg) + "|" + Math.round(d) + "|" + (cave ? "C" : "H");
             }
         }
-        e.putString("gHer", her).putString("gSan", san);
+        if (her.isEmpty()) her = Sites.cave(lat, lon);   // nothing mapped nearby: the built-in list
+        e.putString("gHer", her);
+    }
+
+    /** Nearest protected area (the middle of it, so only a centre point is asked for). */
+    private static void osmSanct(SharedPreferences.Editor e, double lat, double lon) throws Exception {
+        String q = String.format(Locale.US, "[out:json][timeout:30];("
+                + "nwr[\"boundary\"=\"protected_area\"][\"name\"](around:60000,%1$.4f,%2$.4f);"
+                + "nwr[\"leisure\"=\"nature_reserve\"][\"name\"](around:60000,%1$.4f,%2$.4f););out center tags 120;", lat, lon);
+        JSONArray els = new JSONObject(Grid.overpass(q)).getJSONArray("elements");
+        String san = "";
+        double sd = 1e9;
+        for (int i = 0; i < els.length(); i++) {
+            JSONObject o = els.getJSONObject(i);
+            JSONObject tg = o.optJSONObject("tags");
+            if (tg == null || nm(tg).isEmpty()) continue;
+            double[] c = center(o);
+            if (Double.isNaN(c[0]) || Double.isNaN(c[1])) continue;
+            double d = Quakes.km(c[0], c[1], lat, lon);
+            if (d < sd) {
+                sd = d;
+                san = nm(tg) + "|" + Math.round(d);
+            }
+        }
+        if (san.isEmpty()) san = Sites.sanctuary(lat, lon);
+        e.putString("gSan", san);
     }
 
     /** Ecoregion name (RESOLVE Ecoregions 2017, WWF). */
