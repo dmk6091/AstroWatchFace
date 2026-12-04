@@ -371,14 +371,15 @@ final class Geo {
         e.putString("gRiver", river).putString("gPeak", peakDem(peak));
     }
 
-    /** Nearest cave or heritage site (nodes and small areas only: a light query). */
+    /** Nearest cave from the map; if none is mapped nearby, the Wikidata list, then the built-in list. Stray map tags
+     *  (a mall tagged as a monument) are not trusted as heritage: only archaeological sites and ruins count. */
     private static void osmCaves(SharedPreferences.Editor e, double lat, double lon) throws Exception {
         String q = String.format(Locale.US, "[out:json][timeout:25];("
                 + "nwr[\"natural\"=\"cave_entrance\"][\"name\"](around:40000,%1$.4f,%2$.4f);"
-                + "nwr[\"historic\"~\"^(archaeological_site|ruins|monument)$\"][\"name\"](around:30000,%1$.4f,%2$.4f););out center tags 150;", lat, lon);
+                + "nwr[\"historic\"~\"^(archaeological_site|ruins)$\"][\"name\"](around:30000,%1$.4f,%2$.4f););out center tags 150;", lat, lon);
         JSONArray els = new JSONObject(Grid.overpass(q)).getJSONArray("elements");
-        String her = "";
-        double hd = 1e9;
+        String cave = "", her = "";
+        double cd = 1e9, hd = 1e9;
         for (int i = 0; i < els.length(); i++) {
             JSONObject o = els.getJSONObject(i);
             JSONObject tg = o.optJSONObject("tags");
@@ -386,15 +387,39 @@ final class Geo {
             double[] c = center(o);
             if (Double.isNaN(c[0]) || Double.isNaN(c[1])) continue;
             double d = Quakes.km(c[0], c[1], lat, lon);
-            boolean cave = "cave_entrance".equals(tg.optString("natural"));
-            double dd = cave ? d : d + 8;   // a cave is worth more than a ruin
-            if (dd < hd) {
-                hd = dd;
-                her = nm(tg) + "|" + Math.round(d) + "|" + (cave ? "C" : "H");
+            if ("cave_entrance".equals(tg.optString("natural"))) {
+                if (d < cd) {
+                    cd = d;
+                    cave = nm(tg) + "|" + Math.round(d) + "|C";
+                }
+            } else if (d < hd) {
+                hd = d;
+                her = nm(tg) + "|" + Math.round(d) + "|H";
             }
         }
-        if (her.isEmpty()) her = Sites.cave(lat, lon);   // nothing mapped nearby: the built-in list
-        e.putString("gHer", her);
+        if (cave.isEmpty()) {
+            try {
+                cave = wikiCave(lat, lon);
+            } catch (Throwable t) {
+                Log.w(Store.TAG, "geo wiki cave: " + t);
+            }
+        }
+        if (cave.isEmpty()) cave = Sites.cave(lat, lon);
+        e.putString("gHer", cave.isEmpty() ? her : cave);   // a cave always beats a ruin
+    }
+
+    private static String wikiCave(double lat, double lon) throws Exception {
+        java.util.List<String> n = new java.util.ArrayList<>();
+        java.util.List<double[]> r = wd("Q35509", 40, lat, lon, n);
+        double hd = 1e9;
+        String her = "";
+        for (int i = 0; i < r.size(); i++) {
+            if (r.get(i)[3] < hd) {
+                hd = r.get(i)[3];
+                her = n.get(i) + "|" + Math.round(hd) + "|C";
+            }
+        }
+        return her;
     }
 
     /** Nearest protected area (the middle of it, so only a centre point is asked for). */
