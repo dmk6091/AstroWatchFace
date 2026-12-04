@@ -1102,19 +1102,6 @@ public class MainActivity extends Activity {
             t.setOnClickListener(v -> set(Link.K_PANEL, k));
         }
 
-        // what the faint text on the very edge of the Trail face means
-        c = ui.card(content);
-        ui.label(c, "Text on the edge of the face");
-        ui.gap(c, 8);
-        ui.text(c, "TOP EDGE", 14, Ui.WHITE, ui.semi);
-        ui.text(c, "YEAR 92%: how much of this year has passed.\nBATTERY 78%: the watch battery.", 13, Ui.SOFT, ui.med);
-        ui.gap(c, 10);
-        ui.text(c, "BOTTOM EDGE", 14, Ui.WHITE, ui.semi);
-        ui.text(c, "AIR 86 MODERATE: air quality number and word (up to 50 good, 100 moderate, 150 poor, 200 unhealthy, above that very bad).\nHEAT RISK LOW / MODERATE / HIGH / EXTREME: heat stress from temperature and humidity.", 13, Ui.SOFT, ui.med);
-        ui.gap(c, 10);
-        ui.text(c, "BELOW THE ALTITUDE", 14, Ui.WHITE, ui.semi);
-        ui.text(c, "ASC and DESC: metres climbed and descended today.", 13, Ui.SOFT, ui.med);
-
         // switches
         c = ui.card(content);
         ui.toggle(c, "Rain screen by itself", "when rain is under 30 min away", wb(Link.K_RAIN, true), v -> set(Link.K_RAIN, v));

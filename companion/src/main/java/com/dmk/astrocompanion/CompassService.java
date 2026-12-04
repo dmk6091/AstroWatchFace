@@ -265,15 +265,12 @@ public class CompassService extends ComplicationDataSourceService {
 
     /** Curved text on the lower left, lower right and bottom of the rim. The first candidate that fits is used. */
     private static void rimSides(Canvas cv, Paint pt, SharedPreferences p, double lat, double lon) {
-        // left side, going up: nearest landmark (centred at 235 deg), then soil type right after it, then the hot spring right after that
-        float s1 = arcText(cv, pt, Landmarks.site(lat, lon), 235f, true, 0xFFFFFFFF, 52f, 13f);
-        float end = 235f + s1 / 2 + 2.5f;
-        String soil = Landmarks.soil(lat, lon);
-        if (!soil.isEmpty()) end += 2.5f + arcText(cv, pt, new String[]{soil}, 0f, true, 0xFFFFFFFF, 45f, 13f, 0f, end);
-        float room = 312f - end;          // the Tropic / Equator text starts at about 315 deg
-        if (room >= 14f) arcText(cv, pt, Landmarks.spring(lat, lon), 0f, true, 0xFFFFFFFF, Math.min(36f, room), 12f, 0f, end);
+        arcText(cv, pt, Landmarks.site(lat, lon), 235f, true, 0xFFFFFFFF, 52f, 13f);
         arcText(cv, pt, Landmarks.passFor(p, lat, lon), 125f, true, 0xFFFFFFFF, 52f, 13f);
-        // upper right: how far you can see, and how much oxygen the air holds at this height
+        arcText(cv, pt, Landmarks.spring(lat, lon), 180f, false, 0xFFFFFFFF, 26f, 12f);
+        // upper left: soil class; upper right: how far you can see, and how much oxygen the air holds at this height
+        String soil = Landmarks.soil(lat, lon);
+        if (!soil.isEmpty()) arcText(cv, pt, new String[]{soil}, 294f, true, 0xFFFFFFFF, 45f, 13f);
         double alt = Store.d(p, "ground", Double.NaN);
         if (!Double.isNaN(alt) && alt > -400) {
             double h = Math.max(alt, 0);
@@ -285,22 +282,13 @@ public class CompassService extends ComplicationDataSourceService {
     }
 
     /** centre: degrees clockwise from the top. outward: tops of the letters point away from the centre (the bottom reads upright instead). */
-    private static float arcText(Canvas cv, Paint pt, String[] cands, float centre, boolean outward, int color, float maxSweepDeg, float base) {
-        return arcText(cv, pt, cands, centre, outward, color, maxSweepDeg, base, 0f, Float.NaN);
-    }
-
-    private static float arcText(Canvas cv, Paint pt, String[] cands, float centre, boolean outward, int color, float maxSweepDeg, float base, float rOver) {
-        return arcText(cv, pt, cands, centre, outward, color, maxSweepDeg, base, rOver, Float.NaN);
-    }
-
-    /** startAt (degrees clockwise from the top, outward text only): when set, the text begins there instead of being centred. Returns the sweep used. */
-    private static float arcText(Canvas cv, Paint pt, String[] cands, float centre, boolean outward, int color, float maxSweepDeg, float base, float rOver, float startAt) {
-        if (cands == null || cands.length == 0) return 0f;
+    private static void arcText(Canvas cv, Paint pt, String[] cands, float centre, boolean outward, int color, float maxSweepDeg, float base) {
+        if (cands == null || cands.length == 0) return;
         pt.setStyle(Paint.Style.FILL);
         pt.setTypeface(android.graphics.Typeface.create("sans-serif-condensed", android.graphics.Typeface.BOLD));
         pt.setTextAlign(Paint.Align.LEFT);
         pt.setColor(color);
-        float r = rOver > 0 ? rOver : (outward ? 207f : 216f);
+        float r = outward ? 207f : 216f;
         String txt = cands[cands.length - 1];
         float size = base;
         for (String c : cands) {
@@ -316,7 +304,7 @@ public class CompassService extends ComplicationDataSourceService {
         float sweep = (float) Math.toDegrees(pt.measureText(txt) / r);
         android.graphics.Path path = new android.graphics.Path();
         // canvas angles: 0 = east, clockwise; the top of the watch is -90
-        float mid = (Float.isNaN(startAt) ? centre : startAt + sweep / 2) - 90f;
+        float mid = centre - 90f;
         if (outward) path.addArc(new RectF(225 - r, 225 - r, 225 + r, 225 + r), mid - sweep / 2, sweep);   // clockwise
         else path.addArc(new RectF(225 - r, 225 - r, 225 + r, 225 + r), mid + sweep / 2, -sweep);          // counter-clockwise: reads left to right
         pt.setStyle(Paint.Style.STROKE);   // thin dark outline first so terrain lines cannot swallow the letters
@@ -329,39 +317,6 @@ public class CompassService extends ComplicationDataSourceService {
         pt.setColor(color);
         cv.drawTextOnPath(txt, path, 0, 0, pt);
         pt.setTypeface(null);
-        return sweep;
-    }
-
-    /** Faint small text on the very edge: top = year and watch battery, bottom = air quality and heat risk. */
-    static volatile android.content.Context appCtx;
-
-    private static void edgeText(Canvas cv, Paint pt, SharedPreferences p, long now) {
-        java.util.Calendar c = java.util.Calendar.getInstance();
-        c.setTimeInMillis(now);
-        int yearPct = Math.round(100f * c.get(java.util.Calendar.DAY_OF_YEAR) / c.getActualMaximum(java.util.Calendar.DAY_OF_YEAR));
-        String top = "YEAR " + yearPct + "%";
-        try {
-            android.content.Intent bi = appCtx == null ? null : appCtx.registerReceiver(null, new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));
-            if (bi != null) {
-                int lv = bi.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1), sc = bi.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, 100);
-                if (lv >= 0 && sc > 0) top += "  \u00b7  BATTERY " + Math.round(100f * lv / sc) + "%";
-            }
-        } catch (Exception ignored) {
-        }
-        arcText(cv, pt, new String[]{top}, 0f, true, 0xFFFFFFFF, 120f, 12f, 215.5f);
-        StringBuilder b = new StringBuilder();
-        double aqi = Store.d(p, "aqi", Double.NaN);
-        if (!Double.isNaN(aqi)) {
-            b.append("AIR ").append(Math.round(aqi)).append(' ').append(aqi <= 50 ? "GOOD" : aqi <= 100 ? "MODERATE" : aqi <= 150 ? "POOR" : aqi <= 200 ? "UNHEALTHY" : "VERY BAD");
-        }
-        double tc = Store.d(p, "temp", Double.NaN), rh = Store.d(p, "hum", Double.NaN);
-        if (!Double.isNaN(tc) && !Double.isNaN(rh)) {   // same wet-bulb / WBGT estimate as the Trail text field
-            double wb = tc * Math.atan(0.151977 * Math.sqrt(rh + 8.313659)) + Math.atan(tc + rh) - Math.atan(rh - 1.676331)
-                    + 0.00391838 * Math.pow(rh, 1.5) * Math.atan(0.023101 * rh) - 4.686035;
-            double wbgt = 0.7 * wb + 0.3 * tc;
-            b.append(b.length() > 0 ? "  \u00b7  " : "").append("HEAT RISK ").append(wbgt < 24 ? "LOW" : wbgt < 28 ? "MODERATE" : wbgt < 31 ? "HIGH" : "EXTREME");
-        }
-        if (b.length() > 0) arcText(cv, pt, new String[]{b.toString()}, 180f, false, 0xFFFFFFFF, 120f, 12f, 224f);
     }
 
     /** The tide strip at the bottom: title, today's curve with a dot for now, next high and low times. */
@@ -494,7 +449,6 @@ public class CompassService extends ComplicationDataSourceService {
         day(b, cv, p, lat, lon, pt, now, !isDay);
         tide(cv, pt, p, now);
         rimSides(cv, pt, p, lat, lon);
-        edgeText(cv, pt, p, now);
         rimTop(cv, pt, lat);   // by night the same terrain, darker (no stars or moon)
         pills(cv, pt);
         double head = Store.d(p, "headDeg", 0);
@@ -518,7 +472,6 @@ public class CompassService extends ComplicationDataSourceService {
             } else {
                 SharedPreferences p = Store.p(this);
                 double lat = Store.d(p, "lat", Engine.FALLBACK_LAT), lon = Store.d(p, "lon", Engine.FALLBACK_LON);
-                appCtx = getApplicationContext();
                 data = TideGraphService.image(type, render(p, System.currentTimeMillis(), lat, lon), "Terrain, sky and bezel rings");
                 try {
                     byte[] png = lastPng;
@@ -550,7 +503,6 @@ public class CompassService extends ComplicationDataSourceService {
         if (!TideGraphService.ours(type)) return null;
         try {
             SharedPreferences p = Store.p(this);
-            appCtx = getApplicationContext();
             return TideGraphService.image(type, render(p, System.currentTimeMillis(), Store.d(p, "lat", Engine.FALLBACK_LAT),
                     Store.d(p, "lon", Engine.FALLBACK_LON)), "Terrain, sky and bezel rings");
         } catch (Throwable t) {
