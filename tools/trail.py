@@ -186,7 +186,7 @@ def battery_ring():
 
 active = [
     battery_ring(),
-    T(225, 63, '%s  %s %s', [DOW, '[DAY]', MON], size=20, color=ICE, font='barlow_semibold', width=220, launch='CALENDAR', sample=['SUN', '29', 'NOV']),
+    T(225, 66, '%s  %s %s', [DOW, '[DAY]', MON], size=20, color=ICE, font='barlow_semibold', width=220, launch='CALENDAR', sample=['SUN', '29', 'NOV']),
     DIGITAL,
     T(226, 206, '%s steps   \u00b7   %s%%   \u00b7', ['[STEP_COUNT]', STEPS_PCT], size=15, color='#FFFFFF', align='END',
       font='barlow_semibold', width=150, sample=['8420', '84']),
@@ -219,7 +219,7 @@ def R(name, x, y, size, color, align, width, slotw, sample):
 
 data = [
     F('tloc', 225, 35, 11, '#C8D7E1', width=190, font='barlow_medium', sample='RAVET'),
-    F('trl', 225, 49, 11, ICE, width=200, font='barlow_medium', sample='AKURDI 3 km NE \u00b7 NH48 2 km W'),
+    F('trl', 225, 49, 12, ICE, width=210, font='barlow_medium', sample='AKURDI 3 km NE \u00b7 NH48 2 km W'),
     F('tdl1', 78, 108, 12, GOLD, align='START', width=70, font='barlow_medium', sample='DAY 11h07'),
     F('tdl2', 78, 122, 12, MINT, align='START', width=70, font='barlow_medium', sample='+1m12s/day'),
     F('thum', 78, 136, 12, BLUE, align='START', width=70, font='barlow_medium', sample='HUM 61%'),
