@@ -19,7 +19,16 @@ final class Sites {
         "Masroor Rock Temples|31.8140|76.1520", "Krem Mawmluh|25.2630|91.7030", "Siju Cave|25.3300|90.6800", "Mawsmai Cave|25.2570|91.7300",
         "Edakkal Caves|11.6270|76.2340", "Guntupalli Caves|16.9970|81.1050", "Ravan Phadi Cave|16.0210|75.8830", "Junnar Shivneri Caves|19.1996|73.8610",
         "Thanale Caves|18.5250|73.2800", "Dhamnar Caves|24.2800|75.5250", "Jogimara Caves|23.0000|83.1000", "Sita Gufa|18.9600|80.7500",
-        "Gupteshwar Cave|18.9100|82.9400", "Kailash Cave|19.0300|81.9000", "Tabo Caves|32.0950|78.3830", "Hampi Pampa Caves|15.3350|76.4600",
+        "Gupteshwar Cave|18.9100|82.9400",
+        // smaller and natural caves (approximate places)
+        "Kavala Caves|15.2000|74.5900", "Yana Caves|14.5800|74.5600", "Kondana Caves|18.8800|73.3500", "Kuda Caves|18.3360|72.9630",
+        "Gandharpale Caves|18.1100|73.4600", "Agashiv Caves|17.2800|74.2000", "Kedareshwar Cave|19.3890|73.7770", "Panhale Kaji Caves|17.1700|73.2350",
+        "Dharashiv Caves|18.1900|76.0300", "Jogai Caves|18.7270|76.3880", "Arvalem Caves|15.5890|74.0080", "Khandepar Caves|15.4300|74.0000",
+        "Rivona Caves|15.1330|74.0470", "Kallil Cave|10.0850|76.4540", "Keelakuilkudi Caves|9.9640|78.0700", "Kazhugumalai Caves|9.1470|77.7030",
+        "Narthamalai Caves|10.5360|78.7430", "Thirumayam Caves|10.2600|78.7600", "Yaganti Caves|15.3400|78.2600", "Pachmarhi Pandav Caves|22.4600|78.4300",
+        "Gopachal Jain Caves|26.2300|78.1650", "Gupt Godavari Caves|25.1380|80.8130", "Talaja Caves|21.3500|72.0300", "Robbers Cave|30.3700|78.0700",
+        "Tapkeshwar Cave|30.3330|78.0140", "Patal Bhuvaneshwar|29.8290|80.0570", "Mawjymbuin Cave|25.2790|91.5740",
+ "Kailash Cave|19.0300|81.9000", "Tabo Caves|32.0950|78.3830", "Hampi Pampa Caves|15.3350|76.4600",
     };
 
     // name|lat|lon
