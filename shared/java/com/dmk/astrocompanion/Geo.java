@@ -29,12 +29,32 @@ final class Geo {
 
     static String refresh(SharedPreferences p, SharedPreferences.Editor e, double lat, double lon, long now) {
         String key = String.format(Locale.US, "%.2f,%.2f", lat, lon);
-        if (key.equals(p.getString("gKey", "")) && now - p.getLong("gT", 0) < 7 * DAY && p.getInt("gVer", 0) == VER) return "geo cached";
+        if (key.equals(p.getString("gKey", "")) && now - p.getLong("gT", 0) < 7 * DAY && p.getInt("gVer", 0) == VER) {
+            // the railway/highway lookup missed last time: try just that again every 20 minutes (the rest of the place is complete)
+            if (p.getLong("gRoadT", 0) == 0 && now - p.getLong("gRoadTry", 0) > 20 * 60_000L) {
+                Grid.budgetEnd = System.currentTimeMillis() + 60_000L;
+                String res;
+                try {
+                    osmRoads(e, lat, lon);
+                    e.putLong("gRoadT", now).putLong("gRoadTry", now);
+                    res = "geo cached, railway/highway ok";
+                } catch (Throwable t) {
+                    Log.w(Store.TAG, "geo roads retry: " + t);
+                    e.putLong("gRoadTry", now);
+                    res = "geo cached, railway/highway retry failed (" + Grid.why(t) + ")";
+                }
+                Grid.budgetEnd = 0;
+                e.apply();
+                if (p.getLong("gRoadT", 0) > 0) savePlace(p, key, now);
+                return res;
+            }
+            return "geo cached";
+        }
         if (!key.equals(p.getString("gKey", "")) && restorePlace(p, e, key, now)) return "geo cached (saved place)";
         if (!key.equals(p.getString("gKey", ""))) {
             // a different place (a new data version only re-fetches: old values stay until new ones arrive): never keep the old place's name, river, rock... while the new ones load
             for (String k : new String[]{"gPlace", "gDist", "gPeak", "gRiver", "gHer", "gSan", "gEco", "gRock", "gClim",
-                    "gElev", "gSlope", "gPass", "gRail", "gHwy"}) e.remove(k);
+                    "gElev", "gSlope", "gPass", "gRail", "gHwy", "gRoadT", "gRoadTry"}) e.remove(k);
         }
         Grid.budgetEnd = System.currentTimeMillis() + 75_000L;   // all map queries of this refresh share 75 s: every one has an offline fallback
         StringBuilder st = new StringBuilder();
@@ -127,15 +147,19 @@ final class Geo {
             bad++;
             osm = false;
         }
-        try {   // nearest railway station and numbered highway: one light query of its own
+        try {   // nearest railway station and numbered highway: light queries of their own, with their own time
+            Grid.budgetEnd = System.currentTimeMillis() + 45_000L;
             osmRoads(e, lat, lon);
+            e.putLong("gRoadT", now).putLong("gRoadTry", now);
             ok++;
         } catch (Throwable t) {
+            e.putLong("gRoadTry", now);
             Log.w(Store.TAG, "geo osm4: " + t);
             fails.add("map railway/highway: " + Grid.why(t));
             bad++;
             osm = false;
         }
+        Grid.budgetEnd = System.currentTimeMillis() + 45_000L;
         try {   // sanctuaries: separate, so a slow one cannot block the caves
             osmSanct(e, lat, lon);
             ok++;
@@ -216,6 +240,8 @@ final class Geo {
                     else if (o.get(k) instanceof Number) Store.putD(e, k, o.getDouble(k));
                     else e.putString(k, o.getString(k));
                 }
+                if (o.has("gRail")) e.putLong("gRoadT", o.getLong("t")); else e.remove("gRoadT");
+                e.remove("gRoadTry");
                 e.putInt("gVer", VER).putString("gKey", key).putLong("gT", o.getLong("t")).apply();
                 return true;
             }
@@ -493,52 +519,56 @@ final class Geo {
 
     /** Nearest railway station (15 km) and numbered highway (12 km): stored as "NAME|km|DIR". */
     private static void osmRoads(SharedPreferences.Editor e, double lat, double lon) throws Exception {
-        String q = String.format(Locale.US, "[out:json][timeout:25];("
-                + "node[\"railway\"~\"^(station|halt)$\"][\"name\"](around:15000,%1$.4f,%2$.4f);"
-                + "way[\"highway\"~\"^(motorway|trunk|primary|secondary)$\"][\"ref\"~\"^(NH|SH|MSH|MH ?SH|E)[ -]?[0-9]\"](around:12000,%1$.4f,%2$.4f););"
-                + "out tags geom 250;", lat, lon);
-        JSONArray els = new JSONObject(Grid.overpass(q)).getJSONArray("elements");
         String rail = "", hwyN = "", hwyS = "";   // national highway / expressway first, a state highway only when there is none
         double rd = 1e9, hdN = 1e9, hdS = 1e9;
-        for (int i = 0; i < els.length(); i++) {
-            JSONObject o = els.getJSONObject(i);
+        // 1) stations: plain points, a very light query
+        String q1 = String.format(Locale.US, "[out:json][timeout:20];node[\"railway\"~\"^(station|halt)$\"][\"name\"](around:15000,%1$.4f,%2$.4f);out 80;", lat, lon);
+        JSONArray st = new JSONObject(Grid.overpass(q1)).getJSONArray("elements");
+        for (int i = 0; i < st.length(); i++) {
+            JSONObject o = st.getJSONObject(i);
+            JSONObject tg = o.optJSONObject("tags");
+            if (tg == null || nm(tg).isEmpty()) continue;
+            double la = o.optDouble("lat", Double.NaN), lo = o.optDouble("lon", Double.NaN);
+            if (Double.isNaN(la) || Double.isNaN(lo)) continue;
+            double d = Quakes.km(la, lo, lat, lon);
+            if (d < rd) {
+                rd = d;
+                String n = nm(tg).toUpperCase(Locale.US).replaceAll("(?i)\\s+(RAILWAY STATION|RAILWAY|STATION|JUNCTION|JN\\.?|ROAD)$", "").trim();
+                if (n.length() > 12) {
+                    int cut = n.lastIndexOf(' ', 12);
+                    n = cut > 4 ? n.substring(0, cut) : n.substring(0, 12);
+                }
+                rail = n + "|" + dist(d) + "|" + Astro.dir8(Trail.bearing(lat, lon, la, lo));
+            }
+        }
+        e.putString("gRail", rail);   // kept even when the highway query below fails
+        // 2) numbered highways: lines with their points
+        String q2 = String.format(Locale.US, "[out:json][timeout:25];way[\"highway\"~\"^(motorway|trunk|primary|secondary)$\"]"
+                + "[\"ref\"~\"^(NH|SH|MSH|MH ?SH|E)[ -]?[0-9]\"](around:10000,%1$.4f,%2$.4f);out tags geom 200;", lat, lon);
+        JSONArray ws = new JSONObject(Grid.overpass(q2)).getJSONArray("elements");
+        for (int i = 0; i < ws.length(); i++) {
+            JSONObject o = ws.getJSONObject(i);
             JSONObject tg = o.optJSONObject("tags");
             if (tg == null) continue;
-            if ("node".equals(o.optString("type"))) {
-                if (nm(tg).isEmpty()) continue;
-                double la = o.optDouble("lat", Double.NaN), lo = o.optDouble("lon", Double.NaN);
-                if (Double.isNaN(la) || Double.isNaN(lo)) continue;
-                double d = Quakes.km(la, lo, lat, lon);
-                if (d < rd) {
-                    rd = d;
-                    String n = nm(tg).toUpperCase(Locale.US).replaceAll("(?i)\\s+(RAILWAY STATION|RAILWAY|STATION|JUNCTION|JN\\.?|ROAD)$", "").trim();
-                    if (n.length() > 12) {
-                        int cut = n.lastIndexOf(' ', 12);
-                        n = cut > 4 ? n.substring(0, cut) : n.substring(0, 12);
-                    }
-                    rail = n + "|" + dist(d) + "|" + Astro.dir8(Trail.bearing(lat, lon, la, lo));
-                }
-            } else {
-                String ref = refOf(tg.optString("ref", ""));
-                JSONArray g = o.optJSONArray("geometry");
-                if (ref.isEmpty() || g == null) continue;
-                boolean nat = ref.startsWith("NH") || ref.startsWith("E");
-                for (int k = 0; k < g.length(); k++) {
-                    JSONObject pt = g.optJSONObject(k);
-                    if (pt == null) continue;
-                    double d = Quakes.km(pt.optDouble("lat"), pt.optDouble("lon"), lat, lon);
-                    String val = ref + "|" + dist(d) + "|" + Astro.dir8(Trail.bearing(lat, lon, pt.optDouble("lat"), pt.optDouble("lon")));
-                    if (nat && d < hdN) {
-                        hdN = d;
-                        hwyN = val;
-                    } else if (!nat && d < hdS) {
-                        hdS = d;
-                        hwyS = val;
-                    }
+            String ref = refOf(tg.optString("ref", ""));
+            JSONArray g = o.optJSONArray("geometry");
+            if (ref.isEmpty() || g == null) continue;
+            boolean nat = ref.startsWith("NH") || ref.startsWith("E");
+            for (int k = 0; k < g.length(); k++) {
+                JSONObject pt = g.optJSONObject(k);
+                if (pt == null) continue;
+                double d = Quakes.km(pt.optDouble("lat"), pt.optDouble("lon"), lat, lon);
+                String val = ref + "|" + dist(d) + "|" + Astro.dir8(Trail.bearing(lat, lon, pt.optDouble("lat"), pt.optDouble("lon")));
+                if (nat && d < hdN) {
+                    hdN = d;
+                    hwyN = val;
+                } else if (!nat && d < hdS) {
+                    hdS = d;
+                    hwyS = val;
                 }
             }
         }
-        e.putString("gRail", rail).putString("gHwy", hwyN.isEmpty() ? hwyS : hwyN);
+        e.putString("gHwy", hwyN.isEmpty() ? hwyS : hwyN);
     }
 
     /** "NH 48;AH 47" -> "NH48" (a national highway wins), "MSH 4" -> "MSH4". */
