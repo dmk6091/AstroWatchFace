@@ -226,6 +226,7 @@ def R(name, x, y, size, color, align, width, slotw, sample):
 
 data = [
     F('tloc', 225, 35, 11, '#C8D7E1', width=190, font='barlow_medium', sample='RAVET'),
+    F('trl', 225, 49, 11, ICE, width=200, font='barlow_medium', sample='AKURDI 3 km NE \u00b7 NH48 2 km W'),
     F('tdl1', 78, 108, 12, GOLD, align='START', width=70, font='barlow_medium', sample='DAY 11h07'),
     F('tdl2', 78, 122, 12, MINT, align='START', width=70, font='barlow_medium', sample='+1m12s/day'),
     F('thum', 78, 136, 12, BLUE, align='START', width=70, font='barlow_medium', sample='HUM 61%'),

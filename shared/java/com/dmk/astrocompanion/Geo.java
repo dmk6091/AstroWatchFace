@@ -18,7 +18,7 @@ import java.util.Locale;
 final class Geo {
     private static final long DAY = 86_400_000L;
     /** Bump to make every phone/watch look its place up again (e.g. after a fix to a lookup). */
-    static final int VER = 11;
+    static final int VER = 12;
     /** Terrain grid: N x N elevations over +- SPAN degrees around the place. */
     static final int N = 10;
     static final double SPAN = 0.2;
@@ -34,7 +34,7 @@ final class Geo {
         if (!key.equals(p.getString("gKey", ""))) {
             // a different place (a new data version only re-fetches: old values stay until new ones arrive): never keep the old place's name, river, rock... while the new ones load
             for (String k : new String[]{"gPlace", "gDist", "gPeak", "gRiver", "gHer", "gSan", "gEco", "gRock", "gClim",
-                    "gElev", "gSlope", "gPass"}) e.remove(k);
+                    "gElev", "gSlope", "gPass", "gRail", "gHwy"}) e.remove(k);
         }
         Grid.budgetEnd = System.currentTimeMillis() + 75_000L;   // all map queries of this refresh share 75 s: every one has an offline fallback
         StringBuilder st = new StringBuilder();
@@ -127,6 +127,15 @@ final class Geo {
             bad++;
             osm = false;
         }
+        try {   // nearest railway station and numbered highway: one light query of its own
+            osmRoads(e, lat, lon);
+            ok++;
+        } catch (Throwable t) {
+            Log.w(Store.TAG, "geo osm4: " + t);
+            fails.add("map railway/highway: " + Grid.why(t));
+            bad++;
+            osm = false;
+        }
         try {   // sanctuaries: separate, so a slow one cannot block the caves
             osmSanct(e, lat, lon);
             ok++;
@@ -172,7 +181,7 @@ final class Geo {
     // ------------------------------------------------------------ saved places
 
     private static final String[] PLACE_KEYS = {"gPlace", "gDist", "gPeak", "gRiver", "gHer", "gSan", "gEco", "gRock", "gClim",
-            "gElev", "gSlope", "gPass", "gSea"};
+            "gElev", "gSlope", "gPass", "gSea", "gRail", "gHwy"};
 
     /** Remembers the complete place data of up to 16 places (home, work, usual delivery areas), newest first. */
     private static void savePlace(SharedPreferences p, String key, long now) {
@@ -480,6 +489,66 @@ final class Geo {
             }
         }
         return her;
+    }
+
+    /** Nearest railway station (15 km) and numbered highway (12 km): stored as "NAME|km|DIR". */
+    private static void osmRoads(SharedPreferences.Editor e, double lat, double lon) throws Exception {
+        String q = String.format(Locale.US, "[out:json][timeout:25];("
+                + "node[\"railway\"~\"^(station|halt)$\"][\"name\"](around:15000,%1$.4f,%2$.4f);"
+                + "way[\"highway\"~\"^(motorway|trunk|primary)$\"][\"ref\"~\"^(NH|SH|MSH|E)[ -]?[0-9]\"](around:12000,%1$.4f,%2$.4f););"
+                + "out tags geom 250;", lat, lon);
+        JSONArray els = new JSONObject(Grid.overpass(q)).getJSONArray("elements");
+        String rail = "", hwy = "";
+        double rd = 1e9, hd = 1e9;
+        for (int i = 0; i < els.length(); i++) {
+            JSONObject o = els.getJSONObject(i);
+            JSONObject tg = o.optJSONObject("tags");
+            if (tg == null) continue;
+            if ("node".equals(o.optString("type"))) {
+                if (nm(tg).isEmpty()) continue;
+                double la = o.optDouble("lat", Double.NaN), lo = o.optDouble("lon", Double.NaN);
+                if (Double.isNaN(la) || Double.isNaN(lo)) continue;
+                double d = Quakes.km(la, lo, lat, lon);
+                if (d < rd) {
+                    rd = d;
+                    String n = nm(tg).toUpperCase(Locale.US).replaceAll("(?i)\\s+(RAILWAY STATION|RAILWAY|STATION|JUNCTION|JN\\.?|ROAD)$", "").trim();
+                    if (n.length() > 12) {
+                        int cut = n.lastIndexOf(' ', 12);
+                        n = cut > 4 ? n.substring(0, cut) : n.substring(0, 12);
+                    }
+                    rail = n + "|" + dist(d) + "|" + Astro.dir8(Trail.bearing(lat, lon, la, lo));
+                }
+            } else {
+                String ref = refOf(tg.optString("ref", ""));
+                JSONArray g = o.optJSONArray("geometry");
+                if (ref.isEmpty() || g == null) continue;
+                for (int k = 0; k < g.length(); k++) {
+                    JSONObject pt = g.optJSONObject(k);
+                    if (pt == null) continue;
+                    double d = Quakes.km(pt.optDouble("lat"), pt.optDouble("lon"), lat, lon);
+                    if (d < hd) {
+                        hd = d;
+                        hwy = ref + "|" + dist(d) + "|" + Astro.dir8(Trail.bearing(lat, lon, pt.optDouble("lat"), pt.optDouble("lon")));
+                    }
+                }
+            }
+        }
+        e.putString("gRail", rail).putString("gHwy", hwy);
+    }
+
+    /** "NH 48;AH 47" -> "NH48" (a national highway wins), "MSH 4" -> "MSH4". */
+    private static String refOf(String raw) {
+        String best = "";
+        for (String r : raw.split(";")) {
+            String c = r.replaceAll("[\\s-]", "").toUpperCase(Locale.US);
+            if (!c.matches("(NH|SH|MSH|E)[0-9]+.*")) continue;
+            if (best.isEmpty() || c.startsWith("NH")) best = c;
+        }
+        return best;
+    }
+
+    private static String dist(double km) {
+        return km < 3 ? String.format(Locale.US, "%.1f", km) : String.valueOf(Math.round(km));
     }
 
     /** Nearest protected area (the middle of it, so only a centre point is asked for). */

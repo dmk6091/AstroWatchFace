@@ -333,6 +333,15 @@ final class Trail {
         if (name.length() > 12) name = name.substring(0, 12).trim();
         String co = String.format(Locale.US, "%.2f°%s %.2f°%s", Math.abs(lat), lat >= 0 ? "N" : "S", Math.abs(lon), lon >= 0 ? "E" : "W");
         v.put("tloc", name.isEmpty() ? co : name);
+        // line under the place name: nearest railway station and numbered highway ("AKURDI 3 km NE · NH48 2 km W")
+        StringBuilder rl = new StringBuilder();
+        for (String k : new String[]{"gRail", "gHwy"}) {
+            String[] t = p.getString(k, "").split("\\|", -1);
+            if (t.length < 3 || t[0].isEmpty()) continue;
+            if (rl.length() > 0) rl.append(" \u00b7 ");
+            rl.append(t[0]).append(' ').append(t[1]).append(" km ").append(t[2]);
+        }
+        v.put("trl", rl.toString());
         // centre of the face: how far and in which direction home (Ravet) is
         double homeKm = Quakes.km(HOME_LAT, HOME_LON, lat, lon);
         if (homeKm < 1) v.put("tdist", "AT HOME");
