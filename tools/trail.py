@@ -137,25 +137,18 @@ ANALOG = ('<PartDraw x="%d" y="%d" width="100" height="100">%s</PartDraw>' % (CX
           + '<PartDraw x="%d" y="%d" width="10" height="10"><Ellipse x="0" y="0" width="10" height="10"><Fill color="#FFCD78"/></Ellipse></PartDraw>' % (CX - 5, CY - 5))
 
 def _digital():
-    """Big digital time that sits on the map: a soft dark shadow under bright digits, small seconds beside it, and a hairline
-    under it that fills as the seconds pass (it empties again every minute)."""
+    """Big digital time that sits on the map: a soft dark shadow under bright digits, small seconds beside it, and (no bar under it any more)."""
     def clk(dx, dy, col, fmt, size, w, h, x0, y0, align='CENTER'):
         return ('<DigitalClock x="%d" y="%d" width="%d" height="%d"><TimeText x="0" y="0" width="%d" height="%d" format="%s" '
                 'hourFormat="24" align="%s"><Font family="barlow_semibold" size="%d" color="%s"/></TimeText></DigitalClock>'
                 % (x0 + dx, y0 + dy, w, h, w, h, fmt, align, size, col))
-    x0, y0 = CX - 88, CY - 40
+    x0, y0 = CX - 108, CY - 40
     out = ''
     for dx, dy in ((2, 2), (-1, 2), (2, -1)):
         out += clk(dx, dy, '#B3081426', 'hh:mm', 58, 176, 76, x0, y0)
     out += clk(0, 0, '#F4F8FC', 'hh:mm', 58, 176, 76, x0, y0)
-    out += clk(1, 1, '#B3081426', 'ss', 17, 34, 24, CX + 62, CY - 26, 'START')
-    out += clk(0, 0, '#B4D7F0', 'ss', 17, 34, 24, CX + 62, CY - 26, 'START')
-    xa, xb, yl = CX - 70, CX + 58, CY + 36
-    out += ('<PartDraw x="0" y="0" width="450" height="450">'
-            + _line(xa, yl, xb, yl, 1.6, '#4DFFFFFF')
-            + '<Line startX="%d" startY="%d" endX="%d" endY="%d"><Transform target="endX" value=%s/><Stroke thickness="2.6" color="#EBFFFFFF" cap="ROUND"/></Line>'
-            % (xa, yl, xa + 1, yl, q('%d + %d * [SECOND] / 60' % (xa, xb - xa)))
-            + '</PartDraw>')
+    out += clk(1, 1, '#B3081426', 'ss', 17, 34, 24, CX + 42, CY - 26, 'START')
+    out += clk(0, 0, '#B4D7F0', 'ss', 17, 34, 24, CX + 42, CY - 26, 'START')
     return out
 
 
