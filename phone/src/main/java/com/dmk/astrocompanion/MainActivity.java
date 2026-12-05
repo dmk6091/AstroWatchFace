@@ -93,6 +93,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        Ui.applyTheme(Store.p(this).getBoolean("lightTheme", false));
         ui = new Ui(this);
         getWindow().getDecorView().setBackgroundColor(Ui.BG);
         FrameLayout root = new FrameLayout(this);
@@ -104,7 +105,7 @@ public class MainActivity extends Activity {
         root.addView(scroll, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         tabs = new LinearLayout(this);
         tabs.setOrientation(LinearLayout.HORIZONTAL);
-        tabs.setBackgroundColor(0xF20A1120);
+        tabs.setBackgroundColor(Ui.TABS);
         FrameLayout.LayoutParams tl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
         root.addView(tabs, tl);
@@ -759,8 +760,19 @@ public class MainActivity extends Activity {
 
     /** One row per download of the last refresh (green ok, red failed, grey cached), the watch's stored place data, and a copy button. */
     private void diagnosticsCard(LinearLayout content, DataMap w) {
-        LinearLayout c = ui.card(content);
-        ui.label(c, "Diagnostics");
+        final LinearLayout card0 = ui.card(content);
+        final LinearLayout head = ui.row(card0);
+        ui.grow(head, "DIAGNOSTICS", 14, Ui.DIM, ui.cond);
+        final TextView tog = ui.text(head, "Show", 14, Ui.BLUE, ui.med);
+        final LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setVisibility(View.GONE);
+        card0.addView(c);
+        head.setOnClickListener(v -> {
+            boolean open = c.getVisibility() == View.VISIBLE;
+            c.setVisibility(open ? View.GONE : View.VISIBLE);
+            tog.setText(open ? "Show" : "Hide");
+        });
         ui.gap(c, 8);
         String status = w.getString(Link.K_STATUS, "").replaceFirst("^\\d\\d:\\d\\d ", "");
         if (status.isEmpty()) {
@@ -785,7 +797,7 @@ public class MainActivity extends Activity {
                 boolean bad = low.contains("failed") || low.contains("offline list") || (low.startsWith("geo ") && low.contains("(") && !low.contains("built-in list"));
                 boolean cached = low.contains("cached") || low.startsWith("fresh");
                 int col = bad ? Ui.RED : cached ? Ui.DIM : Ui.GREEN;
-                TextView t = ui.text(c, part.trim(), 13, col, ui.med);
+                TextView t = ui.text(c, (bad ? "\u2717  " : cached ? "\u00b7  " : "\u2713  ") + part.trim(), 13, col, ui.med);
                 t.setCompoundDrawablesRelative(Ui.dot(col, ui.dp(7), false), null, null, null);
                 t.setCompoundDrawablePadding(ui.dp(8));
                 t.setPadding(0, ui.dp(2), 0, ui.dp(2));
@@ -824,7 +836,7 @@ public class MainActivity extends Activity {
         };
         for (String[] r : rows) {
             int col = r[0].equals("1") ? Ui.GREEN : r[0].equals("0") ? Ui.RED : Ui.DIM;
-            TextView t = ui.text(c, r[1], 13, col, ui.med);
+            TextView t = ui.text(c, (r[0].equals("1") ? "\u2713  " : r[0].equals("0") ? "\u2717  " : "\u00b7  ") + r[1], 13, col, ui.med);
             t.setCompoundDrawablesRelative(Ui.dot(col, ui.dp(7), false), null, null, null);
             t.setCompoundDrawablePadding(ui.dp(8));
             t.setPadding(0, ui.dp(2), 0, ui.dp(2));
@@ -838,7 +850,7 @@ public class MainActivity extends Activity {
         ui.gap(c, 10);
         final String report = "Astro " + w.getLong(Link.K_APP) + " · Trail " + w.getLong(Link.K_TRAIL, -1) + " · refreshed " + hm(w.getLong(Link.K_REFRESHED)) + "\n"
                 + "Status: " + w.getString(Link.K_STATUS, "") + "\n" + diag;
-        ui.button(c, "Copy report", 0xFF20314F, Ui.WHITE, () -> {
+        ui.button(c, "Copy report", Ui.BTN, Ui.WHITE, () -> {
             android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
             if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("Astro watch report", report));
             android.widget.Toast.makeText(this, "Report copied", android.widget.Toast.LENGTH_SHORT).show();
@@ -1004,7 +1016,7 @@ public class MainActivity extends Activity {
         boolean live = w != null && faceBg != null && !w.getString(Link.K_PACKED, "").isEmpty();
         View pv;
         if (live) {
-            pv = liveFace(ui.dp(110));
+            pv = liveFace(ui.dp(140));
             // tap: a big version (screenshot-friendly)
             pv.setOnClickListener(v -> {
                 android.app.Dialog d = new android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
@@ -1017,10 +1029,10 @@ public class MainActivity extends Activity {
             ImageView iv = new ImageView(this);
             iv.setImageResource(R.drawable.watch_preview);
             iv.setClipToOutline(true);
-            iv.setBackground(Ui.dot(Color.BLACK, ui.dp(110), false));
+            iv.setBackground(Ui.dot(Color.BLACK, ui.dp(140), false));
             pv = iv;
         }
-        r.addView(pv, new LinearLayout.LayoutParams(ui.dp(110), ui.dp(110)));
+        r.addView(pv, new LinearLayout.LayoutParams(ui.dp(140), ui.dp(140)));
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setPadding(ui.dp(16), 0, 0, 0);
@@ -1161,7 +1173,12 @@ public class MainActivity extends Activity {
 
         // actions
         ui.gap(content, 4);
-        ui.button(content, "Refresh watch data now", 0xFF20314F, Ui.WHITE, () -> sendAsync(Link.REFRESH, "", "Asked the watch to refresh: watch the line at the top of the Watch card; it says Refreshing… then Refreshed OK"));
+        ui.button(content, "Theme: " + (Store.p(this).getBoolean("lightTheme", false) ? "light (tap for dark)" : "dark (tap for light, easier in sunlight)"), Ui.BTN, Ui.WHITE, () -> {
+            Store.p(this).edit().putBoolean("lightTheme", !Store.p(this).getBoolean("lightTheme", false)).apply();
+            recreate();
+        });
+        ui.gap(content, 6);
+        ui.button(content, "Refresh watch data now", Ui.BTN, Ui.WHITE, () -> sendAsync(Link.REFRESH, "", "Asked the watch to refresh: watch the line at the top of the Watch card; it says Refreshing… then Refreshed OK"));
         long watchBuild = w == null ? -1 : w.getLong(Link.K_APP);
         if (w != null) {
             long tr = w.getLong(Link.K_TRAIL, -1);
@@ -1169,7 +1186,7 @@ public class MainActivity extends Activity {
         }
         boolean newer = latest > 0 && watchBuild >= 0 && latest > watchBuild;
         String label = newer ? "Update watch to build " + latest : latest > 0 && w != null ? "Watch is up to date (build " + latest + ")" : "Update watch";
-        ui.button(content, label, newer ? Ui.BLUE : 0xFF20314F, Ui.WHITE,
+        ui.button(content, label, newer ? Ui.BLUE : Ui.BTN, Ui.WHITE,
                 () -> sendAsync(Link.UPDATE, "", "Asked the watch to update itself from GitHub"));
         TextView alt = ui.text(content, "Or send the update from the phone (if the watch can't get online)", 14, Ui.ICE, ui.med);
         alt.setGravity(Gravity.CENTER);

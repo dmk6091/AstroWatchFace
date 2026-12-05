@@ -14,10 +14,25 @@ import android.widget.TextView;
 
 /** Small building blocks for the phone screens (Terra's colours and the Barlow fonts). */
 final class Ui {
-    static final int BG = 0xFF070B14, CARD = 0xFF101A2C, CARD2 = 0xFF16223A, LINE = 0xFF24324D, WHITE = 0xFFEEF2F7,
+    static int BG = 0xFF070B14, CARD = 0xFF101A2C, CARD2 = 0xFF16223A, LINE = 0xFF24324D, WHITE = 0xFFEEF2F7,
             SOFT = 0xFFB9C3D3, DIM = 0xFF7D8799, ICE = 0xFF8FB8FF, BLUE = 0xFF5FA2F5, GOLD = 0xFFF2B33D,
             TEAL = 0xFF5BC8D6, GREEN = 0xFF7CC24A, RED = 0xFFFF5440, ORANGE = 0xFFF28B3D, SEL = 0xFF2A4A80,
-            TIDE = 0xFF5BA8F2;
+            TIDE = 0xFF5BA8F2, BTN = 0xFF20314F, TABS = 0xF20A1120;
+
+    /** Dark (default) or light colours; call before any screen is built. Light is for reading in strong sunlight. */
+    static void applyTheme(boolean light) {
+        if (light) {
+            BG = 0xFFF3F6FB; CARD = 0xFFFFFFFF; CARD2 = 0xFFE4EAF4; LINE = 0xFFD0D8E6; WHITE = 0xFF111A2B;
+            SOFT = 0xFF34415A; DIM = 0xFF5A6680; ICE = 0xFF1E4F9A; BLUE = 0xFF1A66C8; GOLD = 0xFF9A6200;
+            TEAL = 0xFF0B6F7E; GREEN = 0xFF1F6F2B; RED = 0xFFB71C1C; ORANGE = 0xFFB4520F; SEL = 0xFFBBD0F2;
+            TIDE = 0xFF1A66C8; BTN = 0xFFD3E0F5; TABS = 0xF2E8EDF5;
+        } else {
+            BG = 0xFF070B14; CARD = 0xFF101A2C; CARD2 = 0xFF16223A; LINE = 0xFF24324D; WHITE = 0xFFEEF2F7;
+            SOFT = 0xFFB9C3D3; DIM = 0xFF7D8799; ICE = 0xFF8FB8FF; BLUE = 0xFF5FA2F5; GOLD = 0xFFF2B33D;
+            TEAL = 0xFF5BC8D6; GREEN = 0xFF7CC24A; RED = 0xFFFF5440; ORANGE = 0xFFF28B3D; SEL = 0xFF2A4A80;
+            TIDE = 0xFF5BA8F2; BTN = 0xFF20314F; TABS = 0xF20A1120;
+        }
+    }
 
     final Activity a;
     final float density;
@@ -57,7 +72,7 @@ final class Ui {
     TextView text(ViewGroup parent, CharSequence s, float sp, int color, Typeface tf) {
         TextView t = new TextView(a);
         t.setText(s);
-        t.setTextSize(sp);
+        t.setTextSize(sp < 14 ? sp + 1 : sp);   // small text was hard to read: everything under 14 grows by one
         t.setTextColor(color);
         t.setTypeface(tf);
         t.setIncludeFontPadding(false);

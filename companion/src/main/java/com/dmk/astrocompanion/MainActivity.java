@@ -29,12 +29,12 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         ScrollView sv = new ScrollView(this);
-        sv.setBackgroundColor(Color.BLACK);
+        sv.setBackgroundColor(Color.rgb(7, 11, 20));
         list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
         list.setGravity(Gravity.CENTER_HORIZONTAL);
-        int pad = dp(22);
-        list.setPadding(pad, dp(30), pad, dp(40));
+        int pad = dp(26);   // round screen: keep everything away from the curved edge
+        list.setPadding(pad, dp(36), pad, dp(48));
         sv.addView(list);
         setContentView(sv);
         Worker.schedule(this);
@@ -63,25 +63,47 @@ public class MainActivity extends Activity {
     }
 
     private TextView button(String s, Runnable r) {
-        TextView t = text(s, 14, Color.WHITE);
+        return button(s, r, false);
+    }
+
+    /** primary = the one main action on the screen (blue); the rest are quiet dark pills. */
+    private TextView button(String s, Runnable r, boolean primary) {
+        TextView t = text(s, primary ? 16 : 14, Color.WHITE);
         GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(dp(18));
-        bg.setColor(Color.rgb(32, 52, 82));
+        bg.setCornerRadius(dp(22));
+        bg.setColor(primary ? Color.rgb(31, 102, 200) : Color.rgb(24, 36, 58));
         t.setBackground(bg);
-        t.setPadding(dp(12), dp(9), dp(12), dp(9));
+        t.setPadding(dp(14), dp(primary ? 13 : 11), dp(14), dp(primary ? 13 : 11));
+        t.setMinHeight(dp(48));   // a comfortable touch target on a small screen
         LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) t.getLayoutParams();
         lp.width = LinearLayout.LayoutParams.MATCH_PARENT;
-        lp.topMargin = dp(8);
+        lp.topMargin = dp(10);
         t.setLayoutParams(lp);
         t.setOnClickListener(v -> r.run());
         return t;
     }
 
+    /** A small dim heading that separates the groups. */
+    private TextView heading(String s) {
+        TextView t = text(s.toUpperCase(java.util.Locale.US), 11, Color.rgb(125, 135, 153));
+        t.setLetterSpacing(0.08f);
+        LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) t.getLayoutParams();
+        lp.topMargin = dp(18);
+        t.setLayoutParams(lp);
+        return t;
+    }
+
     private void build() {
         list.removeAllViews();
-        text("Astro", 20, Color.rgb(95, 162, 245));
-        text("Feeds the Trail watch face", 12, Color.GRAY);
-        status = text("", 12, Color.rgb(200, 205, 214));
+        TextView title = text("ASTRO", 26, Color.rgb(95, 162, 245));
+        title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        title.setLetterSpacing(0.12f);
+        text("Feeds the Trail watch face", 12, Color.rgb(125, 135, 153));
+        heading("Status");
+        status = text("", 13, Color.rgb(214, 220, 230));
+        status.setLineSpacing(0, 1.15f);
+        status.setGravity(Gravity.START);
+        heading("Actions");
         SharedPreferences p = Store.p(this);
         int idx = p.getInt("tideIdx", -1);
         button("Tide: " + (idx < 0 ? "nearest coast" : Tide.NAMES[idx]), () -> {
@@ -91,10 +113,11 @@ public class MainActivity extends Activity {
             build();
             refreshNow();
         });
-        button("Refresh now", this::refreshNow);
+        button("Refresh now", this::refreshNow, true);
 
         // updates straight from GitHub (no phone / adb)
-        updLine = text("", 12, Color.rgb(200, 205, 214));
+        heading("Updates");
+        updLine = text("", 13, Color.rgb(214, 220, 230));
         updBtn = button("Check for update", this::updateNow);
         updBtn.setEnabled(!updBusy);
         boolean auto = p.getBoolean("autoUpd", true);
@@ -108,11 +131,12 @@ public class MainActivity extends Activity {
         }
         showUpdate();
 
+        heading("Permissions");
         button("Allow location all the time", () -> {
             Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()));
             startActivity(i);
         });
-        text("Data: Open-Meteo (weather, marine). Tide is a forecast model, not a harbour table.", 10, Color.GRAY);
+        text("Data: Open-Meteo (weather, marine). Tide is a forecast model, not a harbour table.", 11, Color.rgb(125, 135, 153)).setPadding(0, dp(14), 0, 0);
         refreshStatus();
     }
 
