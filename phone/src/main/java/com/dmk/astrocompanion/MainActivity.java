@@ -136,8 +136,18 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onNewIntent(Intent in) {
+        super.onNewIntent(in);
+        setIntent(in);
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
+        if (getIntent().getBooleanExtra("sendFiles", false)) {   // started from adb: send the update files to the watch once
+            getIntent().removeExtra("sendFiles");
+            sendFiles();
+        }
         try {
             Wearable.getDataClient(this).addListener(dataListener);
         } catch (Throwable ignored) {
@@ -1189,7 +1199,12 @@ public class MainActivity extends Activity {
         boolean newer = latest > 0 && watchBuild >= 0 && latest > watchBuild;
         String label = newer ? "Update watch to build " + latest : latest > 0 && w != null ? "Watch is up to date (build " + latest + ")" : "Update watch";
         ui.button(content, label, newer ? Ui.BLUE : Ui.BTN, Ui.WHITE,
-                () -> sendAsync(Link.UPDATE, "", "Asked the watch to update itself from GitHub"));
+                () -> {
+                    // watch apps older than build 149 still try to fetch the retired Terra face and fail: send the files from the phone instead
+                    long wApp = w == null ? -1 : w.getLong(Link.K_APP);
+                    if (wApp >= 0 && wApp < 149) sendFiles();
+                    else sendAsync(Link.UPDATE, "", "Asked the watch to update itself from GitHub");
+                });
         TextView alt = ui.text(content, "Or send the update from the phone (if the watch can't get online)", 14, Ui.ICE, ui.med);
         alt.setGravity(Gravity.CENTER);
         alt.setPadding(ui.dp(8), ui.dp(4), ui.dp(8), ui.dp(12));
