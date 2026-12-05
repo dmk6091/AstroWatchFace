@@ -274,10 +274,10 @@ public class CompassService extends ComplicationDataSourceService {
         String txt = a + "  \u00b7  " + b;
         pt.setStyle(Paint.Style.FILL);
         pt.setTypeface(android.graphics.Typeface.create("sans-serif-condensed", android.graphics.Typeface.BOLD));
-        pt.setTextSize(11.5f);
+        pt.setTextSize(12f);
         pt.setTextAlign(Paint.Align.LEFT);
         pt.setColor(0xFFFFE6A0);
-        float r = 207f;
+        float r = 206.5f;
         float len = pt.measureText(txt);
         float sweep = (float) Math.toDegrees(len / r);
         android.graphics.Path path = new android.graphics.Path();
@@ -297,19 +297,19 @@ public class CompassService extends ComplicationDataSourceService {
 
     /** Curved text on the lower left, lower right and bottom of the rim. The first candidate that fits is used. */
     private static void rimSides(Canvas cv, Paint pt, SharedPreferences p, double lat, double lon) {
-        arcText(cv, pt, Landmarks.site(lat, lon), 235f, true, 0xFFFFFFFF, 52f, 13f);
-        arcText(cv, pt, Landmarks.passFor(p, lat, lon), 125f, true, 0xFFFFFFFF, 52f, 13f);
-        arcText(cv, pt, Landmarks.spring(lat, lon), 180f, false, 0xFFFFFFFF, 26f, 12f);
+        arcText(cv, pt, Landmarks.site(lat, lon), 235f, true, 0xFFFFFFFF, 52f, 13.5f);
+        arcText(cv, pt, Landmarks.passFor(p, lat, lon), 125f, true, 0xFFFFFFFF, 52f, 13.5f);
+        arcText(cv, pt, Landmarks.spring(lat, lon), 180f, false, 0xFFFFFFFF, 26f, 12.5f);
         // upper left: soil class; upper right: how far you can see, and how much oxygen the air holds at this height
         String soil = Landmarks.soil(lat, lon);
-        if (!soil.isEmpty()) arcText(cv, pt, new String[]{soil}, 294f, true, 0xFFFFFFFF, 45f, 13f);
+        if (!soil.isEmpty()) arcText(cv, pt, new String[]{soil}, 294f, true, 0xFFFFFFFF, 45f, 13.5f);
         double alt = Store.d(p, "ground", Double.NaN);
         if (!Double.isNaN(alt) && alt > -400) {
             double h = Math.max(alt, 0);
             long hz = Math.round(3.57 * Math.sqrt(h));              // km to the sea-level horizon from eye height
             long o2 = Math.round(100 * Math.pow(1 - 2.25577e-5 * h, 5.25588));   // standard atmosphere: air pressure (and oxygen) vs sea level
             arcText(cv, pt, new String[]{"HORIZON " + hz + " km  \u00b7  OXYGEN " + o2 + "%", "HORIZON " + hz + " km \u00b7 OXYGEN " + o2 + "%",
-                    "HORIZON " + hz + " km \u00b7 O2 " + o2 + "%"}, 66f, true, 0xFFFFFFFF, 50f, 13f);
+                    "HORIZON " + hz + " km \u00b7 O2 " + o2 + "%"}, 69f, true, 0xFFFFFFFF, 50f, 13.5f);
         }
     }
 
@@ -320,7 +320,7 @@ public class CompassService extends ComplicationDataSourceService {
         pt.setTypeface(android.graphics.Typeface.create("sans-serif-condensed", android.graphics.Typeface.BOLD));
         pt.setTextAlign(Paint.Align.LEFT);
         pt.setColor(color);
-        float r = outward ? 207f : 216f;
+        float r = outward ? 206.5f : 216f;
         String txt = cands[cands.length - 1];
         float size = base;
         for (String c : cands) {
