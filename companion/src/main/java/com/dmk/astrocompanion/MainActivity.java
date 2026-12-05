@@ -80,7 +80,7 @@ public class MainActivity extends Activity {
     private void build() {
         list.removeAllViews();
         text("Astro", 20, Color.rgb(95, 162, 245));
-        text("Feeds the Terra watch face", 12, Color.GRAY);
+        text("Feeds the Trail watch face", 12, Color.GRAY);
         status = text("", 12, Color.rgb(200, 205, 214));
         SharedPreferences p = Store.p(this);
         int idx = p.getInt("tideIdx", -1);

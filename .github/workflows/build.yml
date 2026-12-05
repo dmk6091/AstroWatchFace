@@ -19,7 +19,7 @@ jobs:
           V=/tmp/wff/third_party/wff/specification
           mkdir -p /tmp/v && javac -cp "$V/validator/libs/*" -d /tmp/v $(find $V/validator/src -name "*.java")
           (cd $V/documents && zip -qr /tmp/v/docs.zip .)
-          for W in watchface watchface2; do
+          for W in watchface2; do
             java -cp "/tmp/v:$V/validator/libs/*" com.samsung.watchface.DWFValidationApplication 2 \
               $W/src/main/res/raw/watchface.xml 2>&1 | tee v.log
             grep -q "PASSED" v.log || { grep SEVERE v.log | while IFS= read -r l; do echo "::error::$W $l"; done; exit 1; }
@@ -36,7 +36,6 @@ jobs:
         with:
           name: AstroWatchFace-apk
           path: |
-            watchface/build/outputs/apk/release/*.apk
             watchface2/build/outputs/apk/release/*.apk
             companion/build/outputs/apk/release/*.apk
             phone/build/outputs/apk/release/*.apk
@@ -46,15 +45,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           MSG: ${{ github.event.head_commit.message }}
         run: |
-          cp watchface/build/outputs/apk/release/*.apk AstroWatchFace.apk
           cp watchface2/build/outputs/apk/release/*.apk AstroTrail.apk
           cp companion/build/outputs/apk/release/*.apk AstroCompanion.apk
           cp phone/build/outputs/apk/release/*.apk AstroPhone.apk
           printf 'build=%s\n%s\n' "$GITHUB_RUN_NUMBER" "$MSG" > notes.txt
           R=${{ github.repository }}
           if gh release view latest -R "$R" >/dev/null 2>&1; then
-            gh release upload latest AstroWatchFace.apk AstroTrail.apk AstroCompanion.apk AstroPhone.apk notes.txt --clobber -R "$R"
+            gh release upload latest AstroTrail.apk AstroCompanion.apk AstroPhone.apk notes.txt --clobber -R "$R"
             gh release edit latest --notes-file notes.txt -R "$R"
           else
-            gh release create latest AstroWatchFace.apk AstroTrail.apk AstroCompanion.apk AstroPhone.apk notes.txt --title "Latest build" --notes-file notes.txt -R "$R"
+            gh release create latest AstroTrail.apk AstroCompanion.apk AstroPhone.apk notes.txt --title "Latest build" --notes-file notes.txt -R "$R"
           fi

@@ -23,7 +23,7 @@ android {
     // Fixed key so every build updates the previous one in place.
     signingConfigs {
         release {
-            storeFile file('../watchface/release.jks')
+            storeFile file('../release.jks')
             storePassword 'astrowatchface'
             keyAlias 'astro'
             keyPassword 'astrowatchface'

@@ -18,7 +18,7 @@ android {
 
     signingConfigs {
         release {
-            storeFile file('../watchface/release.jks')
+            storeFile file('../release.jks')
             storePassword 'astrowatchface'
             keyAlias 'astro'
             keyPassword 'astrowatchface'

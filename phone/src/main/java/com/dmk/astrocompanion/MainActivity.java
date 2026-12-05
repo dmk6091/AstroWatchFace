@@ -836,8 +836,7 @@ public class MainActivity extends Activity {
             ui.text(c, diag, 12, Ui.DIM, ui.med);
         }
         ui.gap(c, 10);
-        final String report = "Astro " + w.getLong(Link.K_APP) + " · Trail " + w.getLong(Link.K_TRAIL, -1) + " · Terra face "
-                + w.getLong(Link.K_FACE, -1) + " · refreshed " + hm(w.getLong(Link.K_REFRESHED)) + "\n"
+        final String report = "Astro " + w.getLong(Link.K_APP) + " · Trail " + w.getLong(Link.K_TRAIL, -1) + " · refreshed " + hm(w.getLong(Link.K_REFRESHED)) + "\n"
                 + "Status: " + w.getString(Link.K_STATUS, "") + "\n" + diag;
         ui.button(c, "Copy report", 0xFF20314F, Ui.WHITE, () -> {
             android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
@@ -1035,8 +1034,7 @@ public class MainActivity extends Activity {
         ui.gap(col, 6);
         if (w != null) {
             long app = w.getLong(Link.K_APP), face = w.getLong(Link.K_FACE);
-            ui.text(col, "Astro " + app + "  ·  Terra face " + (face < 0 ? "not installed" : String.valueOf(face))
-                    + "  ·  Trail " + (w.getLong(Link.K_TRAIL, -1) < 0 ? "not installed" : String.valueOf(w.getLong(Link.K_TRAIL, -1))), 14, Ui.SOFT, ui.med);
+            ui.text(col, "Astro " + app + "  ·  Trail " + (w.getLong(Link.K_TRAIL, -1) < 0 ? "not installed" : String.valueOf(w.getLong(Link.K_TRAIL, -1))), 14, Ui.SOFT, ui.med);
             ui.gap(col, 4);
             ui.text(col, "refreshed " + hm(w.getLong(Link.K_REFRESHED)) + " · status " + hm(w.getLong(Link.K_TIME)), 13, Ui.DIM, ui.med);
             long wt = w.getLong(Link.K_REFRESHED);
@@ -1164,7 +1162,7 @@ public class MainActivity extends Activity {
         // actions
         ui.gap(content, 4);
         ui.button(content, "Refresh watch data now", 0xFF20314F, Ui.WHITE, () -> sendAsync(Link.REFRESH, "", "Asked the watch to refresh: watch the line at the top of the Watch card; it says Refreshing… then Refreshed OK"));
-        long watchBuild = w == null ? -1 : Math.min(w.getLong(Link.K_APP), w.getLong(Link.K_FACE) < 0 ? Long.MAX_VALUE : w.getLong(Link.K_FACE));
+        long watchBuild = w == null ? -1 : w.getLong(Link.K_APP);
         if (w != null) {
             long tr = w.getLong(Link.K_TRAIL, -1);
             watchBuild = tr < 0 ? 0 : Math.min(watchBuild, tr);   // the Trail face counts too

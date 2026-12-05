@@ -72,7 +72,7 @@ final class Updater {
             if (fromPhone) {
                 long fb = faceFile == null ? -1 : Installer.buildOf(c, faceFile);
                 long ab = appFile == null ? -1 : Installer.buildOf(c, appFile);
-                faceNew = fb > face;
+                faceNew = false;   // the Terra face is retired: it is no longer built or updated
                 meNew = ab > me;
                 target = Math.max(fb, ab);
                 trailNew = trailFile != null && Installer.buildOf(c, trailFile) > trailNow;
@@ -81,14 +81,14 @@ final class Updater {
                 Installer.Release r = latest();
                 p.edit().putLong("updCheck", System.currentTimeMillis()).putLong("updLatest", r.build)
                         .putString("updNotes", r.notes).apply();
-                faceNew = face >= 0 ? face < r.build : foreground;
+                faceNew = false;   // the Terra face is retired
                 meNew = me < r.build;
                 target = r.build;
                 // Trail: installed when missing, updated when older
                 trailNew = trailNow < r.build;
             }
             if (!faceNew && !meNew && !trailNew) {
-                res = "Up to date (build " + Math.max(me, face) + ")";
+                res = "Up to date (build " + me + ")";
             } else {
                 if (faceNew) {
                     File f = fromPhone ? faceFile : Installer.download(c, Installer.FACE_APK, "face", pr);
