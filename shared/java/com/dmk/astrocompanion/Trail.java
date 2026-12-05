@@ -409,16 +409,21 @@ final class Trail {
             v.put("te2", cut > 0 ? es.substring(cut + 1) : "");
         }
         String[] he = split(p.getString("gHer", ""));
-        if (he.length == 3) {
-            String tail = " " + he[1] + " km";
-            if ("C".equals(he[2])) {   // a cave shows by its name (without the word Caves), cut to fit the 16 characters
+        if (he.length >= 3) {
+            String tail = " " + he[1] + " km" + (he.length > 3 && !he[3].isEmpty() ? " " + he[3] : "");
+            if ("C".equals(he[2])) {   // a cave shows by its name (without the word Caves), cut to fit the 26 characters
                 String nmx = he[0].toUpperCase(Locale.US).replaceAll("\\s+(CAVES?|CAVE TEMPLES?|ROCK SHELTERS?)$", "").trim();
-                c.add(cut(nmx, Math.max(4, 16 - tail.length())) + tail);
+                c.add(cut(nmx, Math.max(4, 26 - tail.length())) + tail);
             } else c.add("HERITAGE" + tail);
         }
         String[] sa = split(p.getString("gSan", ""));
-        if (sa.length == 2) c.add("SANCT. " + sa[1] + " km");
-        v.put("rc", rot(c, 16, 'R'));
+        if (sa.length >= 2) {
+            String tail = " " + sa[1] + " km" + (sa.length > 2 && !sa[2].isEmpty() ? " " + sa[2] : "");
+            String nmx = sa[0].toUpperCase(Locale.US).replace("WILDLIFE SANCTUARY", "WS").replace("NATIONAL PARK", "NP")
+                    .replace("BIRD SANCTUARY", "BIRD S.").replace("SANCTUARY", "SANCT.").trim();
+            c.add(nmx.isEmpty() ? "SANCT." + tail : cut(nmx, Math.max(4, 26 - tail.length())) + tail);
+        }
+        v.put("rcw", rot(c, 26, 'R'));
         v.put("tclim", p.getString("gClim", ""));
 
         // geology line: rock, slope, soil wetness, landslide risk

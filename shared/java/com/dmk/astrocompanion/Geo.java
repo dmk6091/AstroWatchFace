@@ -18,7 +18,7 @@ import java.util.Locale;
 final class Geo {
     private static final long DAY = 86_400_000L;
     /** Bump to make every phone/watch look its place up again (e.g. after a fix to a lookup). */
-    static final int VER = 12;
+    static final int VER = 13;
     /** Terrain grid: N x N elevations over +- SPAN degrees around the place. */
     static final int N = 10;
     static final double SPAN = 0.2;
@@ -399,7 +399,7 @@ final class Geo {
         for (int i = 0; i < r.size(); i++) {
             if (r.get(i)[3] < hd) {
                 hd = r.get(i)[3];
-                her = n.get(i) + "|" + Math.round(hd) + "|C";
+                her = n.get(i) + "|" + Math.round(hd) + "|C|" + Astro.dir8(Trail.bearing(lat, lon, r.get(i)[0], r.get(i)[1]));
             }
         }
         try {
@@ -409,7 +409,7 @@ final class Geo {
             for (int i = 0; i < r.size(); i++) {
                 if (r.get(i)[3] < sd) {
                     sd = r.get(i)[3];
-                    san = n.get(i) + "|" + Math.round(sd);
+                    san = n.get(i) + "|" + Math.round(sd) + "|" + Astro.dir8(Trail.bearing(lat, lon, r.get(i)[0], r.get(i)[1]));
                 }
             }
         } catch (Throwable t) {
@@ -485,11 +485,11 @@ final class Geo {
             if ("cave_entrance".equals(tg.optString("natural"))) {
                 if (d < cd) {
                     cd = d;
-                    cave = nm(tg) + "|" + Math.round(d) + "|C";
+                    cave = nm(tg) + "|" + Math.round(d) + "|C|" + Astro.dir8(Trail.bearing(lat, lon, c[0], c[1]));
                 }
             } else if (d < hd) {
                 hd = d;
-                her = nm(tg) + "|" + Math.round(d) + "|H";
+                her = nm(tg) + "|" + Math.round(d) + "|H|" + Astro.dir8(Trail.bearing(lat, lon, c[0], c[1]));
             }
         }
         if (cave.isEmpty()) {
@@ -511,7 +511,7 @@ final class Geo {
         for (int i = 0; i < r.size(); i++) {
             if (r.get(i)[3] < hd) {
                 hd = r.get(i)[3];
-                her = n.get(i) + "|" + Math.round(hd) + "|C";
+                her = n.get(i) + "|" + Math.round(hd) + "|C|" + Astro.dir8(Trail.bearing(lat, lon, r.get(i)[0], r.get(i)[1]));
             }
         }
         return her;
@@ -603,7 +603,7 @@ final class Geo {
             double d = Quakes.km(c[0], c[1], lat, lon);
             if (d < sd) {
                 sd = d;
-                san = nm(tg) + "|" + Math.round(d);
+                san = nm(tg) + "|" + Math.round(d) + "|" + Astro.dir8(Trail.bearing(lat, lon, c[0], c[1]));
             }
         }
         if (san.isEmpty()) san = Sites.sanctuary(lat, lon);

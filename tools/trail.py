@@ -252,7 +252,7 @@ data = [
     F('thr1', 392, 305, 12, '#FFC878', align='END', width=110, font='barlow_medium', sample='HEAT RISK LOW'),
     F('thr2', 392, 319, 12, '#BED7E1', align='END', width=110, font='barlow_medium', sample='FEELS 28\u00b0 \u00b7 WBGT 24'),
     F('tpres', 304, 333, 12, '#C8D2E1', align='START', width=100, font='barlow_medium', sample='1017 hPa'),
-    R('rc', 386, 347, 10, '#82DC8C', 'END', 110, 16, 'W GHATS FOREST'),
+    R('rcw', 386, 347, 10, '#82DC8C', 'END', 200, 26, 'PATALESHWAR 16 km SE'),
     F('tl1', 225, 361, 14, '#FFFFFF', width=300, font='barlow_semibold', sample='SINHAGAD FORT 9 km NW \u00b7 1,312 m'),
     F('tl2', 225, 375, 13, '#78E68C', width=280, font='barlow_medium', sample='STORM LOW \u00b7 RAIN 24h 0 mm'),
 ]

@@ -113,7 +113,7 @@ final class Sites {
             double d = Quakes.km(Double.parseDouble(f[1]), Double.parseDouble(f[2]), lat, lon);
             if (d < bd) {
                 bd = d;
-                best = f[0] + "|" + Math.round(d);
+                best = f[0] + "|" + Math.round(d) + "|" + Astro.dir8(Trail.bearing(lat, lon, Double.parseDouble(f[1]), Double.parseDouble(f[2])));
             }
         }
         return best;
@@ -121,7 +121,9 @@ final class Sites {
 
     static String cave(double lat, double lon) {
         String r = nearest(CAVES, lat, lon, 150);
-        return r.isEmpty() ? "" : r + "|C";
+        if (r.isEmpty()) return "";
+        String[] f = r.split("\\|");
+        return f[0] + "|" + f[1] + "|C|" + f[2];   // name|km|C|direction
     }
 
     static String sanctuary(double lat, double lon) {
