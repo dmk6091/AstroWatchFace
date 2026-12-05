@@ -1140,6 +1140,8 @@ public class MainActivity extends Activity {
         for (int i = 0; i < ps.length; i++) {
             final int k = i;
             TextView t = ui.text(null, ps[i], 12, pn == i ? Ui.WHITE : Ui.SOFT, ui.semi);
+            t.setTextSize(11f);   // ten buttons share one row: keep each word on one line
+            t.setSingleLine(true);
             t.setGravity(Gravity.CENTER);
             t.setPadding(0, ui.dp(12), 0, ui.dp(12));
             t.setBackground(Ui.round(pn == i ? Ui.SEL : Ui.CARD2, ui.dp(16)));
@@ -1213,7 +1215,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Downloads the watch's two APKs here and sends them to the watch in one zip. */
+    /** Downloads the Trail face and the watch app here and sends them to the watch in one zip. */
     private void sendFiles() {
         sendNote = "Downloading for the watch…";
         render();
@@ -1225,13 +1227,12 @@ public class MainActivity extends Activity {
                     sendNote = s;
                     runOnUiThread(this::render);
                 };
-                File face = Installer.download(this, Installer.FACE_APK, "watch face", pr);
                 File trail = Installer.download(this, Installer.TRAIL_APK, "Trail face", pr);
                 File app = Installer.download(this, Installer.APP_APK, "watch app", pr);
                 File zip = new File(Installer.dir(this), "towatch.zip");
                 try (ZipOutputStream z = new ZipOutputStream(new FileOutputStream(zip))) {
                     byte[] buf = new byte[64 * 1024];
-                    for (File f : new File[]{face, trail, app}) {
+                    for (File f : new File[]{trail, app}) {
                         z.putNextEntry(new ZipEntry(f.getName()));
                         try (FileInputStream in = new FileInputStream(f)) {
                             int n;
