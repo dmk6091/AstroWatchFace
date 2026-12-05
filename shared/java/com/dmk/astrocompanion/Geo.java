@@ -495,11 +495,11 @@ final class Geo {
     private static void osmRoads(SharedPreferences.Editor e, double lat, double lon) throws Exception {
         String q = String.format(Locale.US, "[out:json][timeout:25];("
                 + "node[\"railway\"~\"^(station|halt)$\"][\"name\"](around:15000,%1$.4f,%2$.4f);"
-                + "way[\"highway\"~\"^(motorway|trunk|primary)$\"][\"ref\"~\"^(NH|SH|MSH|E)[ -]?[0-9]\"](around:12000,%1$.4f,%2$.4f););"
+                + "way[\"highway\"~\"^(motorway|trunk|primary|secondary)$\"][\"ref\"~\"^(NH|SH|MSH|MH ?SH|E)[ -]?[0-9]\"](around:12000,%1$.4f,%2$.4f););"
                 + "out tags geom 250;", lat, lon);
         JSONArray els = new JSONObject(Grid.overpass(q)).getJSONArray("elements");
-        String rail = "", hwy = "";
-        double rd = 1e9, hd = 1e9;
+        String rail = "", hwyN = "", hwyS = "";   // national highway / expressway first, a state highway only when there is none
+        double rd = 1e9, hdN = 1e9, hdS = 1e9;
         for (int i = 0; i < els.length(); i++) {
             JSONObject o = els.getJSONObject(i);
             JSONObject tg = o.optJSONObject("tags");
@@ -522,27 +522,32 @@ final class Geo {
                 String ref = refOf(tg.optString("ref", ""));
                 JSONArray g = o.optJSONArray("geometry");
                 if (ref.isEmpty() || g == null) continue;
+                boolean nat = ref.startsWith("NH") || ref.startsWith("E");
                 for (int k = 0; k < g.length(); k++) {
                     JSONObject pt = g.optJSONObject(k);
                     if (pt == null) continue;
                     double d = Quakes.km(pt.optDouble("lat"), pt.optDouble("lon"), lat, lon);
-                    if (d < hd) {
-                        hd = d;
-                        hwy = ref + "|" + dist(d) + "|" + Astro.dir8(Trail.bearing(lat, lon, pt.optDouble("lat"), pt.optDouble("lon")));
+                    String val = ref + "|" + dist(d) + "|" + Astro.dir8(Trail.bearing(lat, lon, pt.optDouble("lat"), pt.optDouble("lon")));
+                    if (nat && d < hdN) {
+                        hdN = d;
+                        hwyN = val;
+                    } else if (!nat && d < hdS) {
+                        hdS = d;
+                        hwyS = val;
                     }
                 }
             }
         }
-        e.putString("gRail", rail).putString("gHwy", hwy);
+        e.putString("gRail", rail).putString("gHwy", hwyN.isEmpty() ? hwyS : hwyN);
     }
 
     /** "NH 48;AH 47" -> "NH48" (a national highway wins), "MSH 4" -> "MSH4". */
     private static String refOf(String raw) {
         String best = "";
         for (String r : raw.split(";")) {
-            String c = r.replaceAll("[\\s-]", "").toUpperCase(Locale.US);
+            String c = r.replaceAll("[\\s-]", "").toUpperCase(Locale.US).replaceFirst("^MH(?=SH)", "");
             if (!c.matches("(NH|SH|MSH|E)[0-9]+.*")) continue;
-            if (best.isEmpty() || c.startsWith("NH")) best = c;
+            if (best.isEmpty() || c.startsWith("NH") || (c.startsWith("E") && !best.startsWith("NH"))) best = c;
         }
         return best;
     }
