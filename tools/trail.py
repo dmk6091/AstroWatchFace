@@ -173,8 +173,26 @@ def ring(end, color, thick, expr=None):
 
 
 ICE, GREEN, SOFT = '#96CDEB', '#78DC82', '#8C96A5'
+
+
+def battery_ring():
+    """Battery as a ring at the very edge: starts at the top, runs clockwise, length = percent. Blue above 50%,
+    yellow 21-50%, orange-red 20% and below (a faint full circle behind it)."""
+    def arc(color, cond=None, expr=None):
+        tr = '<Transform target="alpha" value=%s/>' % q('%s ? 255 : 0' % cond) if cond else ''
+        te = '<Transform target="endAngle" value=%s/>' % q(expr) if expr else ''
+        return ('<PartDraw x="0" y="0" width="450" height="450">%s<Arc centerX="225" centerY="225" width="441" height="441" '
+                'startAngle="0" endAngle="%d"><Stroke color="%s" thickness="4.5" cap="ROUND"/>%s</Arc></PartDraw>'
+                % (tr, 360 if not expr else 1, color, te))
+    e = '360 * [BATTERY_PERCENT] / 100'
+    return (arc('#33FFFFFF')
+            + arc('#3C9BFF', '[BATTERY_PERCENT] > 50', e)
+            + arc('#FFD23C', '[BATTERY_PERCENT] > 20 && [BATTERY_PERCENT] <= 50', e)
+            + arc('#FF5A32', '[BATTERY_PERCENT] <= 20', e))
+
+
 active = [
-    T(225, 48, '%s%s', ['[BATTERY_PERCENT]', '"%"'], size=11, color=GREEN, font='barlow_medium', width=60, launch='BATTERY_STATUS', sample=['98', '%']),
+    battery_ring(),
     T(225, 63, '%s  %s %s', [DOW, '[DAY]', MON], size=20, color=ICE, font='barlow_semibold', width=220, launch='CALENDAR', sample=['SUN', '29', 'NOV']),
     DIGITAL,
     T(226, 206, '%s steps   \u00b7   %s%%   \u00b7', ['[STEP_COUNT]', STEPS_PCT], size=15, color='#FFFFFF', align='END',
@@ -207,7 +225,7 @@ def R(name, x, y, size, color, align, width, slotw, sample):
 
 
 data = [
-    F('tloc', 225, 35, 11, '#C8D7E1', width=190, font='barlow_medium', sample='RAVET \u00b7 18.65\u00b0N 73.74\u00b0E'),
+    F('tloc', 225, 35, 11, '#C8D7E1', width=190, font='barlow_medium', sample='RAVET'),
     F('tdl1', 78, 108, 12, GOLD, align='START', width=70, font='barlow_medium', sample='DAY 11h07'),
     F('tdl2', 78, 122, 12, MINT, align='START', width=70, font='barlow_medium', sample='+1m12s/day'),
     F('thum', 78, 136, 12, BLUE, align='START', width=70, font='barlow_medium', sample='HUM 61%'),

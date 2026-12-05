@@ -328,11 +328,11 @@ final class Trail {
     static final double HOME_LAT = 18.645, HOME_LON = 73.760;
 
     private static void place(SharedPreferences p, Map<String, String> v, long now, double lat, double lon) {
-        // top strip: place and coordinates
+        // top strip: place name only (coordinates only when no name is known yet)
         String name = p.getString("gPlace", "").toUpperCase(Locale.US);
         if (name.length() > 12) name = name.substring(0, 12).trim();
         String co = String.format(Locale.US, "%.2f°%s %.2f°%s", Math.abs(lat), lat >= 0 ? "N" : "S", Math.abs(lon), lon >= 0 ? "E" : "W");
-        v.put("tloc", name.isEmpty() ? co : name + " · " + co);
+        v.put("tloc", name.isEmpty() ? co : name);
         // centre of the face: how far and in which direction home (Ravet) is
         double homeKm = Quakes.km(HOME_LAT, HOME_LON, lat, lon);
         if (homeKm < 1) v.put("tdist", "AT HOME");
