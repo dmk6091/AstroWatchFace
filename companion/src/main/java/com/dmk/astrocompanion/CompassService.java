@@ -86,11 +86,13 @@ public class CompassService extends ComplicationDataSourceService {
                 fy = Math.max(0, Math.min(n - 1.001, fy));
                 int y0 = (int) fy;
                 double ty = fy - y0;
+                ty = ty * ty * (3 - 2 * ty);   // smoothstep: soft hills instead of flat facets
                 for (int x = 0; x < N; x++) {
                     double fx = (x - 25) / 400.0 * (n - 1);
                     fx = Math.max(0, Math.min(n - 1.001, fx));
                     int x0 = (int) fx;
                     double tx = fx - x0;
+                    tx = tx * tx * (3 - 2 * tx);
                     double a = g[y0 * n + x0] * (1 - tx) + g[y0 * n + x0 + 1] * tx;
                     double c = g[(y0 + 1) * n + x0] * (1 - tx) + g[(y0 + 1) * n + x0 + 1] * tx;
                     elev[y * N + x] = a * (1 - ty) + c * ty;
@@ -111,7 +113,14 @@ public class CompassService extends ComplicationDataSourceService {
         double az = Math.toRadians(sAz), al = Math.toRadians(lAlt);
         double lx = Math.sin(az) * Math.cos(al), ly = -Math.cos(az) * Math.cos(al), lz = Math.sin(al);
         // heights in metres vs 1 px ~ 55 m; generic hills are in "contour units"
-        double scale = real ? 1.0 / 55.0 * 2.5 : 0.35;
+        double scale = real ? 1.0 / 55.0 * 4.0 : 0.35;   // steeper relief so the hills show
+        double eMin = 1e9, eMax = -1e9;
+        for (double z : elev) {
+            eMin = Math.min(eMin, z);
+            eMax = Math.max(eMax, z);
+        }
+        double eSpan = Math.max(1e-6, eMax - eMin);
+        double cloud = Store.d(p, "trCloud", 0) / 100.0;   // live cloud cover: a soft haze over the upper part
         int[] px = new int[N * N];
         for (int y = 0; y < N; y++) {
             float t = y / (float) (N - 1);
@@ -121,7 +130,8 @@ public class CompassService extends ComplicationDataSourceService {
                 double gy = (elev[yd * N + x] - elev[yu * N + x]) / (yd - yu) * scale;
                 double nl = Math.sqrt(gx * gx + gy * gy + 1);
                 double sh = Math.max(0, Math.min(1, (-gx * lx - gy * ly + lz) / nl));
-                double k = 0.78 + 0.32 * sh;
+                double hh = (elev[y * N + x] - eMin) / eSpan;
+                double k = (0.66 + 0.50 * sh) * (0.88 + 0.26 * hh);   // relief shading, and higher ground a little lighter (brightness, not colour)
                 int r = (int) Math.min(255, (14 + 44 * t) * k), gg = (int) Math.min(255, (52 + 76 * t) * k),
                         bb = (int) Math.min(255, (104 + 74 * t) * k);
                 if (dark) {
@@ -140,7 +150,7 @@ public class CompassService extends ComplicationDataSourceService {
                     long k = (long) Math.floor(elev[y * N + x] / step);
                     long kr = (long) Math.floor(elev[y * N + x + 1] / step), kd = (long) Math.floor(elev[(y + 1) * N + x] / step);
                     if (k == kr && k == kd) continue;
-                    c = Math.max(k, Math.max(kr, kd)) % 5 == 0 ? 0x38 : 0x22;
+                    c = Math.max(k, Math.max(kr, kd)) % 5 == 0 ? 0x6A : 0x26;   // every fifth line is the bright index contour
                 } else {
                     if (Math.abs(elev[y * N + x] - Math.round(elev[y * N + x])) >= 0.06) continue;
                     c = 0x22;
@@ -150,6 +160,28 @@ public class CompassService extends ComplicationDataSourceService {
                 int gg = ((o >> 8) & 255) + (255 - ((o >> 8) & 255)) * c / 255;
                 int bb = (o & 255) + (255 - (o & 255)) * c / 255;
                 px[y * N + x] = 0xFF000000 | (r << 16) | (gg << 8) | bb;
+            }
+        }
+        if (cloud > 0.15) {   // cloud haze, strongest at the top
+            for (int y = 0; y < N; y++) {
+                double hz = cloud * 0.30 * Math.max(0, 1 - y / (N * 0.62));
+                if (hz <= 0.01) continue;
+                for (int x = 0; x < N; x++) {
+                    int o = px[y * N + x];
+                    int r = (int) (((o >> 16) & 255) * (1 - hz) + 235 * hz), gg = (int) (((o >> 8) & 255) * (1 - hz) + 240 * hz),
+                            bb = (int) ((o & 255) * (1 - hz) + 248 * hz);
+                    px[y * N + x] = 0xFF000000 | (r << 16) | (gg << 8) | bb;
+                }
+            }
+        }
+        // a gentle darker band toward the edge, so the rim text stays readable on bright ground
+        for (int y = 0; y < N; y++) {
+            for (int x = 0; x < N; x++) {
+                double d = Math.hypot(x - N / 2.0, y - N / 2.0) / (N / 2.0);
+                if (d < 0.78) continue;
+                double dk = Math.min(0.34, (d - 0.78) / 0.22 * 0.34);
+                int o = px[y * N + x];
+                px[y * N + x] = 0xFF000000 | ((int) (((o >> 16) & 255) * (1 - dk)) << 16) | ((int) (((o >> 8) & 255) * (1 - dk)) << 8) | (int) ((o & 255) * (1 - dk));
             }
         }
         b.setPixels(px, 0, N, 0, 0, N, N);
