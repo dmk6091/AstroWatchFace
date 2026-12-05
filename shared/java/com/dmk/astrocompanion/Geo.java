@@ -30,6 +30,7 @@ final class Geo {
     static String refresh(SharedPreferences p, SharedPreferences.Editor e, double lat, double lon, long now) {
         String key = String.format(Locale.US, "%.2f,%.2f", lat, lon);
         if (key.equals(p.getString("gKey", "")) && now - p.getLong("gT", 0) < 7 * DAY && p.getInt("gVer", 0) == VER) return "geo cached";
+        if (!key.equals(p.getString("gKey", "")) && restorePlace(p, e, key, now)) return "geo cached (saved place)";
         if (!key.equals(p.getString("gKey", ""))) {
             // a different place (a new data version only re-fetches: old values stay until new ones arrive): never keep the old place's name, river, rock... while the new ones load
             for (String k : new String[]{"gPlace", "gDist", "gPeak", "gRiver", "gHer", "gSan", "gEco", "gRock", "gClim",
@@ -151,9 +152,68 @@ final class Geo {
         // remember the place only when most of it arrived, so a bad connection retries next time
         // the map server (Overpass) is the flaky part: when it failed, look again in 3 hours instead of waiting a week
         if (ok >= 5) e.putInt("gVer", VER).putString("gKey", key).putLong("gT", osm ? now : now - 7 * DAY + 180 * 60_000L);
-        st.append("geo ").append(ok).append("/").append(ok + bad);
-        if (!fails.isEmpty()) st.append(" (").append(String.join("; ", fails)).append(")");
+        if (ok >= 5) {
+            // the place data is complete; a slow map server only means a stored or built-in list answered for some parts
+            st.append("geo ok");
+            if (!fails.isEmpty()) {
+                java.util.List<String> names = new java.util.ArrayList<>();
+                for (String x : fails) names.add(x.replaceFirst("^map ", "").replaceFirst(":.*$", ""));
+                st.append(" (map server slow: stored or built-in list used for ").append(String.join(", ", names)).append(")");
+            }
+        } else {
+            st.append("geo ").append(ok).append("/").append(ok + bad);
+            if (!fails.isEmpty()) st.append(" (").append(String.join("; ", fails)).append(")");
+        }
+        e.apply();
+        if (ok >= 5) savePlace(p, key, now);
         return st.toString();
+    }
+
+    // ------------------------------------------------------------ saved places
+
+    private static final String[] PLACE_KEYS = {"gPlace", "gDist", "gPeak", "gRiver", "gHer", "gSan", "gEco", "gRock", "gClim",
+            "gElev", "gSlope", "gPass", "gSea"};
+
+    /** Remembers the complete place data of up to 16 places (home, work, usual delivery areas), newest first. */
+    private static void savePlace(SharedPreferences p, String key, long now) {
+        try {
+            org.json.JSONArray old = new org.json.JSONArray(p.getString("gCache", "[]"));
+            org.json.JSONArray out = new org.json.JSONArray();
+            org.json.JSONObject me = new org.json.JSONObject().put("k", key).put("t", now);
+            for (String k : PLACE_KEYS) {
+                Object o = p.getAll().get(k);
+                if (o != null) me.put(k, o instanceof Double || o instanceof Float ? ((Number) o).doubleValue() : o.toString());
+            }
+            out.put(me);
+            for (int i = 0; i < old.length() && out.length() < 16; i++) {
+                if (!key.equals(old.getJSONObject(i).optString("k"))) out.put(old.getJSONObject(i));
+            }
+            p.edit().putString("gCache", out.toString()).apply();
+        } catch (Throwable t) {
+            Log.w(Store.TAG, "geo save place: " + t);
+        }
+    }
+
+    /** A place seen in the last 7 days is restored at once instead of asking the slow map server again. */
+    private static boolean restorePlace(SharedPreferences p, SharedPreferences.Editor e, String key, long now) {
+        try {
+            org.json.JSONArray a = new org.json.JSONArray(p.getString("gCache", "[]"));
+            for (int i = 0; i < a.length(); i++) {
+                org.json.JSONObject o = a.getJSONObject(i);
+                if (!key.equals(o.optString("k")) || now - o.optLong("t", 0) > 7 * DAY || o.optLong("t", 0) > now) continue;
+                for (String k : PLACE_KEYS) {
+                    if (!o.has(k)) e.remove(k);
+                    else if (o.get(k) instanceof Number && k.equals("gSlope")) Store.putD(e, k, o.getDouble(k));
+                    else if (o.get(k) instanceof Number) Store.putD(e, k, o.getDouble(k));
+                    else e.putString(k, o.getString(k));
+                }
+                e.putInt("gVer", VER).putString("gKey", key).putLong("gT", o.getLong("t")).apply();
+                return true;
+            }
+        } catch (Throwable t) {
+            Log.w(Store.TAG, "geo restore place: " + t);
+        }
+        return false;
     }
 
     private static final String[][] STATES = {{"IN-MH", "MH"}, {"IN-GJ", "GJ"}, {"IN-KA", "KA"}, {"IN-GA", "GA"}, {"IN-KL", "KL"},

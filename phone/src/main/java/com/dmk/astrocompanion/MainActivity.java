@@ -721,6 +721,42 @@ public class MainActivity extends Activity {
 
     // ------------------------------------------------------------ tab 2: Watch
 
+    /** "What does this mean?": the terms on the Trail face in plain words (collapsed until tapped). */
+    private void meaningCard(LinearLayout content) {
+        LinearLayout c = ui.card(content);
+        ui.label(c, "What does this mean?");
+        ui.gap(c, 6);
+        final LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setVisibility(View.GONE);
+        String[][] m = {
+                {"AQI 84 \u00b7 PM2.5 52", "Air quality on the US scale (0-50 good, 51-100 moderate, 101+ unhealthy) and the fine dust in the air (PM2.5, micrograms per cubic metre)."},
+                {"BASE 275m \u00b7 FOG MED", "Height of the cloud base above you (air temperature minus dew point, times 125 m). Fog risk comes from the same gap: HIGH under 1.5\u00b0, MED under 3.5\u00b0, otherwise LOW."},
+                {"UV 6 \u00b7 BURN 11 min", "UV index now, and the minutes bare medium skin takes to burn without sunscreen. NO UV at night."},
+                {"SEISMIC ZONE III", "India's earthquake zone (II lowest, V highest) of the nearest town in the built-in map."},
+                {"HEAT RISK LOW", "Heat stress from temperature and humidity (a wet-bulb estimate): LOW, MODERATE, HIGH or EXTREME."},
+                {"FEELS 23\u00b0 \u00b7 MILD", "Apparent temperature (counts humidity and wind), then comfort: COLD under 10\u00b0, COOL under 18\u00b0, MILD under 27\u00b0, WARM under 32\u00b0, HOT above."},
+                {"HILLS 420m \u00b7 SAVANNA", "Landform from the ground around you (plains, rolling, plateau, hills, mountains, coast) with its relief: highest minus lowest ground within about 20 km. Then your climate type."},
+                {"BASALT \u00b7 SLOPE 1\u00b0 \u00b7 SOIL 26% \u00b7 SLIDE LOW", "Rock under you, steepness of the ground, soil wetness, and landslide risk from rain, soil and slope."},
+                {"GHORAWADI 8 km \u00b7 HERITAGE 3 km \u00b7 SANCT. 59 km", "Nearest cave (by name), nearest heritage site, and nearest wildlife sanctuary."},
+                {"ASC +178 m \u00b7 DESC -273 m", "Total height climbed and descended today."},
+                {"TODAY 25 km", "Distance travelled today, from the phone's location. Steps and percent of your step goal sit beside it."},
+                {"DAY 11h04 \u00b7 -24s/d", "Length of daylight today and how many seconds it changes each day."},
+                {"Rim text", "Around the edge: distance to the Tropic and the Equator, horizon distance, oxygen level, soil type, nearest famous landmark, mountain pass and hot spring."},
+        };
+        for (String[] r : m) {
+            ui.text(body, r[0], 13, Ui.WHITE, ui.semi).setPadding(0, ui.dp(8), 0, 0);
+            ui.text(body, r[1], 12, Ui.DIM, ui.med);
+        }
+        final TextView tog = ui.text(c, "Show the list", 13, Ui.BLUE, ui.med);
+        tog.setOnClickListener(v -> {
+            boolean open = body.getVisibility() == View.VISIBLE;
+            body.setVisibility(open ? View.GONE : View.VISIBLE);
+            tog.setText(open ? "Show the list" : "Hide the list");
+        });
+        c.addView(body);
+    }
+
     /** One row per download of the last refresh (green ok, red failed, grey cached), the watch's stored place data, and a copy button. */
     private void diagnosticsCard(LinearLayout content, DataMap w) {
         LinearLayout c = ui.card(content);
@@ -746,7 +782,7 @@ public class MainActivity extends Activity {
             parts.add(status.substring(from));
             for (String part : parts) {
                 String low = part.toLowerCase(Locale.US);
-                boolean bad = low.contains("failed") || low.contains("offline list") || (low.startsWith("geo ") && low.contains("("));
+                boolean bad = low.contains("failed") || low.contains("offline list") || (low.startsWith("geo ") && low.contains("(") && !low.contains("built-in list"));
                 boolean cached = low.contains("cached") || low.startsWith("fresh");
                 int col = bad ? Ui.RED : cached ? Ui.DIM : Ui.GREEN;
                 TextView t = ui.text(c, part.trim(), 13, col, ui.med);
@@ -1062,6 +1098,7 @@ public class MainActivity extends Activity {
             ui.text(c, linkNote, 13, Ui.ORANGE, ui.med);
         }
 
+        meaningCard(content);
         if (w != null) diagnosticsCard(content, w);
 
         // tide place

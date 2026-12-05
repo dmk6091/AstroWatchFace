@@ -61,13 +61,14 @@ public class MoveService extends Service {
             cb = new LocationCallback() {
                 @Override
                 public void onLocationResult(LocationResult r) {
-                    Location l = r.getLastLocation();
-                    if (l != null) moved(getApplicationContext(), l);
+                    // updates now arrive in batches (saves wake-ups): every point still counts towards today's distance
+                    java.util.List<Location> ls = r.getLocations();
+                    for (int i = 0; i < ls.size(); i++) moved(getApplicationContext(), ls.get(i));
                 }
             };
             try {
-                LocationRequest req = new LocationRequest.Builder(Priority.PRIORITY_BALANCED_POWER_ACCURACY, 60_000L)
-                        .setMinUpdateDistanceMeters(100f).setMinUpdateIntervalMillis(30_000L).build();
+                LocationRequest req = new LocationRequest.Builder(Priority.PRIORITY_BALANCED_POWER_ACCURACY, 120_000L)
+                        .setMinUpdateDistanceMeters(100f).setMinUpdateIntervalMillis(60_000L).setMaxUpdateDelayMillis(6 * 60_000L).build();
                 LocationServices.getFusedLocationProviderClient(this).requestLocationUpdates(req, cb, getMainLooper());
             } catch (Throwable t) {
                 stopSelf();

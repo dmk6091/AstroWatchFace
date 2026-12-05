@@ -53,7 +53,7 @@ final class Diag {
                 name = c > 0 ? low.substring(c + 2).split("[ :(]")[0] : "alerts";
             } else if (low.startsWith("wind grid")) name = "windgrid";
             else name = low.split("[ :(]")[0];
-            boolean bad = low.contains("failed") || low.contains("offline list") || (low.startsWith("geo ") && low.contains("("));
+            boolean bad = low.contains("failed") || low.contains("offline list") || (low.startsWith("geo ") && low.contains("(") && !low.contains("built-in list"));
             log.append(now).append(' ').append(name).append(' ').append(bad ? 0 : 1).append('\n');
         }
         // wind, waves and the wind grid only name themselves when they fail: with weather ok and no failure named, they worked
