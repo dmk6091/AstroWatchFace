@@ -150,8 +150,8 @@ public class MainActivity extends Activity {
         }
         SharedPreferences p = Store.p(this);
         long latest = p.getLong("updLatest", 0);
-        long me = Updater.installed(this, getPackageName()), face = Updater.installed(this, Updater.FACE_PKG);
-        boolean newer = latest > me || (face >= 0 && latest > face);
+        long me = Updater.installed(this, getPackageName()), trailB = Updater.installed(this, Updater.TRAIL_PKG);
+        boolean newer = latest > me || (trailB >= 0 && latest > trailB);   // (the retired Terra face no longer counts)
         StringBuilder s = new StringBuilder(Updater.versions(this));
         if (newer) {
             s.append("\nBuild ").append(latest).append(" available");

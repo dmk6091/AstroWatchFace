@@ -33,10 +33,8 @@ final class Updater {
 
     /** "Build 16" or "Build 16 (face 15)" for the app screen. */
     static String versions(Context c) {
-        long me = installed(c, c.getPackageName()), face = installed(c, FACE_PKG);
-        String s = "Build " + me;
-        if (face < 0) s += " (face not installed)";
-        else if (face != me) s += " (face " + face + ")";
+        long me = installed(c, c.getPackageName());
+        String s = "Build " + me;   // (the retired Terra face is no longer mentioned)
         long tr = installed(c, Installer.TRAIL_PKG);
         s += tr < 0 ? " · Trail not installed" : tr != me ? " · Trail " + tr : " · Trail ok";
         return s;
