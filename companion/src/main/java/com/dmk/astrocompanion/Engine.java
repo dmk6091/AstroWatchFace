@@ -289,6 +289,7 @@ final class Engine {
             } catch (Exception ignored) {
             }
             v.put("tpres", Math.round(sea) + " hPa" + word);
+            v.put("tprs", Math.round(sea) + " hPa" + word);   // the old field only holds 14 characters
         }
         if (loc) {
             double saz = Astro.sunAzimuth(now, lat, lon);

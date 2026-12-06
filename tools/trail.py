@@ -219,7 +219,7 @@ def R(name, x, y, size, color, align, width, slotw, sample):
 data = [
     F('tloc', 225, 35, 11, '#C8D7E1', width=190, font='barlow_medium', sample='RAVET'),
     F('trl', 225, 49, 12, ICE, width=210, font='barlow_medium', sample='AKURDI 3 km NE \u00b7 NH48 2 km W'),
-    F('thl', 58, 316, 12, '#78BEFF', align='START', width=100, font='barlow_medium', sample='H 31\u00b0 \u00b7 L 19\u00b0'),
+    F('thl', 63, 316, 12, '#78BEFF', align='START', width=100, font='barlow_medium', sample='H 31\u00b0 \u00b7 L 19\u00b0'),
     F('tdl1', 78, 108, 12, GOLD, align='START', width=70, font='barlow_medium', sample='DAY 11h07'),
     F('thum', 78, 136, 12, BLUE, align='START', width=70, font='barlow_medium', sample='HUM 61%'),
     F('tasc', 372, 108, 12, '#7FE0A0', align='END', width=80, font='barlow_medium', sample='ASC +120 m'),
@@ -249,7 +249,7 @@ data = [
     F('alt', 352, 289, 19, '#FFFFFF', align='START', width=80, font='barlow_semibold', template='%s m', sample='740'),
     F('thr1', 392, 305, 12, '#FFC878', align='END', width=110, font='barlow_medium', sample='HEAT RISK LOW'),
     F('thr2', 392, 319, 12, '#BED7E1', align='END', width=110, font='barlow_medium', sample='FEELS 28\u00b0 \u00b7 WBGT 24'),
-    F('tpres', 304, 333, 12, '#C8D2E1', align='START', width=100, font='barlow_medium', sample='1017 hPa'),
+    F('tprs', 296, 333, 12, '#C8D2E1', align='START', width=100, font='barlow_medium', sample='1017 hPa \u00b7 FALLING'),
     R('rcw', 386, 347, 10, '#82DC8C', 'END', 200, 26, 'PATALESHWAR 16 km SE'),
     F('tl1', 225, 361, 14, '#FFFFFF', width=300, font='barlow_semibold', sample='SINHAGAD FORT 9 km NW \u00b7 1,312 m'),
     F('tl2', 225, 375, 13, '#78E68C', width=280, font='barlow_medium', sample='STORM LOW \u00b7 RAIN 24h 0 mm'),
