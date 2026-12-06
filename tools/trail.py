@@ -186,7 +186,7 @@ def battery_ring():
 
 active = [
     battery_ring(),
-    T(225, 176, '\u2013', size=14, color='#FFBE78', font='barlow_medium', width=20),
+    T(217, 176, '\u2013', size=14, color='#FFBE78', font='barlow_medium', width=20),
     T(225, 66, '%s  %s %s', [DOW, '[DAY]', MON], size=20, color=ICE, font='barlow_semibold', width=220, launch='CALENDAR', sample=['SUN', '29', 'NOV']),
     DIGITAL,
     T(226, 206, '%s steps   \u00b7   %s%%   \u00b7', ['[STEP_COUNT]', STEPS_PCT], size=15, color='#FFFFFF', align='END',
@@ -229,8 +229,8 @@ data = [
     R('tl4r', 380, 171, 11, MINT, 'END', 110, 20, 'AQI 111 \u00b7 PM2.5 32'),
     F('te1', 160, 170, 12, '#78E68C', align='END', width=90, font='barlow_medium', sample='N W GHATS'),
     F('te2', 160, 183, 12, '#78E68C', align='END', width=90, font='barlow_medium', sample='FOREST'),
-    F('srise', 195, 176, 14, '#FFBE78', sample='06:49', width=44),
-    F('sset', 256, 176, 14, '#FF966E', sample='17:56', width=44),
+    F('srise', 187, 176, 14, '#FFBE78', sample='06:49', width=44),
+    F('sset', 248, 176, 14, '#FF966E', sample='17:56', width=44),
     F('tsky', 78, 122, 12, MINT, align='START', width=74, font='barlow_medium', sample='PART CLOUDY'),
     F('tgeo', 225, 238, 12, GOLD, width=262, font='barlow_medium', sample='BASALT \u00b7 SLOPE 6\u00b0 \u00b7 SOIL WET 38% \u00b7 LANDSLIDE LOW'),
     F('twind', 114, 262, 12, WHITE, align='START', width=64, font='barlow_medium', sample='WIND 12 NW'),
