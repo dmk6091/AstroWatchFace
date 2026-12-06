@@ -77,35 +77,53 @@ public class MoveService extends Service {
         return START_STICKY;
     }
 
-    /** Adds the distance since the last point to today's total; sent to the watch every ~0.5 km. */
+    /** Adds the distance since the last point to today's total, plus riding time, top speed and stops; sent to the watch every ~0.5 km. */
     private static void tally(Context c, Location l) {
         SharedPreferences p = Store.p(c);
         String day = new java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(new java.util.Date());
-        double km = p.getString("dyDay", "").equals(day) ? Store.d(p, "dyKm", 0) : 0;
+        boolean same = p.getString("dyDay", "").equals(day);
+        double km = same ? Store.d(p, "dyKm", 0) : 0;
+        double rideS = same ? Store.d(p, "dyRide", 0) : 0, top = same ? Store.d(p, "dyTop", 0) : 0;
+        int stops = same ? p.getInt("dyStops", 0) : 0;
+        long tPrev = same ? p.getLong("dyT", 0) : 0, tNow = l.getTime() > 0 ? l.getTime() : System.currentTimeMillis();
         double pLa = Store.d(p, "dyLat", Double.NaN), pLo = Store.d(p, "dyLon", Double.NaN);
-        if (!p.getString("dyDay", "").equals(day)) pLa = Double.NaN;   // first point of a new day: no segment from yesterday
+        if (!same) pLa = Double.NaN;   // first point of a new day: no segment from yesterday
         if (l.hasAccuracy() && l.getAccuracy() > 100f) return;       // a poor fix would add phantom distance
         double add = 0;
         if (!Double.isNaN(pLa) && !Double.isNaN(pLo)) {
             float[] d = new float[1];
             Location.distanceBetween(pLa, pLo, l.getLatitude(), l.getLongitude(), d);
-            if (d[0] >= 40f && d[0] < 40_000f) add = d[0] / 1000.0;   // ignore GPS jitter under 40 m and teleports
-            else if (d[0] < 40f) return;                              // standing still: keep the old reference point
+            if (d[0] >= 40f && d[0] < 40_000f) {
+                add = d[0] / 1000.0;   // ignore GPS jitter under 40 m and teleports
+                double dt = tPrev > 0 ? (tNow - tPrev) / 1000.0 : 0;
+                if (dt > 0) {
+                    double v = l.hasSpeed() && l.getSpeed() > 0.5f ? l.getSpeed() : d[0] / dt;
+                    double tMove = Math.min(dt, d[0] / Math.max(v, 2.0));
+                    if (dt - tMove >= 180) stops++;                 // waited 3 min or more before this move
+                    rideS += dt - tMove >= 180 ? tMove : Math.min(dt, 900);
+                    double seg = Math.min(45.0, Math.max(l.hasSpeed() ? l.getSpeed() : 0, d[0] / dt));
+                    if (seg > top) top = seg;
+                }
+            } else if (d[0] < 40f) return;                              // standing still: keep the old reference point
         }
         km += add;
         SharedPreferences.Editor e = p.edit();
         Store.putD(e, "dyKm", km);
         Store.putD(e, "dyLat", l.getLatitude());
         Store.putD(e, "dyLon", l.getLongitude());
+        Store.putD(e, "dyRide", rideS);
+        Store.putD(e, "dyTop", top);
+        e.putInt("dyStops", stops).putLong("dyT", tNow);
         e.putString("dyDay", day);
-        boolean send = Math.abs(km - Store.d(p, "dySent", -1)) >= 0.5 || !p.getString("dySentDay", "").equals(day);
+        boolean send = Math.abs(km - Store.d(p, "dySent", -1)) >= 0.5 || !p.getString("dySentDay", "").equals(day) || stops != p.getInt("dySentStops", -1);
         if (send) {
             Store.putD(e, "dySent", km);
-            e.putString("dySentDay", day);
+            e.putString("dySentDay", day).putInt("dySentStops", stops);
         }
         e.apply();
         if (send) {
-            final String payload = Link.K_DIST + "=" + String.format(java.util.Locale.US, "%.2f", km) + "," + day;
+            final String payload = Link.K_DIST + "=" + String.format(java.util.Locale.US, "%.2f", km) + "," + day + ","
+                    + Math.round(rideS / 60) + "," + Math.round(top * 3.6) + "," + stops;
             new Thread(() -> LocWorker.sendRaw(c, payload)).start();
         }
     }

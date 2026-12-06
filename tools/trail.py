@@ -189,8 +189,6 @@ active = [
     T(217, 176, '\u2013', size=14, color='#FFBE78', font='barlow_medium', width=20),
     T(225, 66, '%s  %s %s', [DOW, '[DAY]', MON], size=20, color=ICE, font='barlow_semibold', width=220, launch='CALENDAR', sample=['SUN', '29', 'NOV']),
     DIGITAL,
-    T(226, 206, '%s steps   \u00b7   %s%%   \u00b7', ['[STEP_COUNT]', STEPS_PCT], size=15, color='#FFFFFF', align='END',
-      font='barlow_semibold', width=150, sample=['8420', '84']),
     T(56, 278, '%s\u00b0', [TEMP], size=38, color='#FFFFFF', font='barlow_semibold', align='START', width=90, sample=['29']),
 ]
 GOLD, VIOLET, BLUE, MINT, WHITE = '#EBB450', '#BEA0F0', '#78B4FF', '#96C8A0', '#F0F0F0'
@@ -245,7 +243,7 @@ data = [
     T(232, 294, 'NO UV', size=12, color='#FFE678', font='barlow_medium', width=120,
       pre='<Transform target="alpha" value=%s/>' % q('(%s && [WEATHER.UV_INDEX] < 1) ? 255 : 0' % WXA)),
     F('tlc', 380, 186, 11, '#96D7FF', align='END', width=130, font='barlow_medium', sample='PLATEAU \u00b7 SAVANNA Aw'),
-    F('tdy', 232, 206, 15, '#FFFFFF', align='START', font='barlow_semibold', width=100, sample='TODAY 42 km'),
+    F('tstr', 225, 206, 14, '#FFFFFF', font='barlow_semibold', width=262, sample='TODAY 69 km \u00b7 2h40m \u00b7 MAX 72 \u00b7 14 STOPS'),
     F('tfog', 211, 320, 11, '#BED7E1', font='barlow_medium', width=110, sample='BASE 625m \u00b7 FOG LOW'),
     F('alt', 352, 289, 19, '#FFFFFF', align='START', width=80, font='barlow_semibold', template='%s m', sample='740'),
     F('thr1', 392, 305, 12, '#FFC878', align='END', width=110, font='barlow_medium', sample='HEAT RISK LOW'),
@@ -276,7 +274,6 @@ ambient = [
     T(225, 70, '%s  %s %s', [DOW, '[DAY]', MON], size=22, color='#7D8799', font='barlow_semibold', width=220),
     ('<DigitalClock x="115" y="110" width="220" height="110"><TimeText x="0" y="0" width="220" height="110" format="hh:mm" '
      'hourFormat="24" align="CENTER"><Font family="barlow_semibold" size="92" color="#C8CED8"/></TimeText></DigitalClock>'),
-    T(225, 290, '%s steps', ['[STEP_COUNT]'], size=24, color='#7D8799', font='barlow_medium', width=200),
 ]
 
 xml = ('<?xml version="1.0" encoding="UTF-8"?>\n<WatchFace width="450" height="450">\n'

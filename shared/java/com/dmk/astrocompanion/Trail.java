@@ -383,7 +383,13 @@ final class Trail {
                 dk = Double.parseDouble(km);
             } catch (Exception ignored) {
             }
-            v.put("tdy", Double.isNaN(dk) ? "TODAY \u2013 km" : "TODAY " + (dk < 10 ? String.format(Locale.US, "%.1f", dk) : String.valueOf(Math.round(dk))) + " km");
+            StringBuilder ts = new StringBuilder(Double.isNaN(dk) ? "TODAY \u2013 km" : "TODAY " + (dk < 10 ? String.format(Locale.US, "%.1f", dk) : String.valueOf(Math.round(dk))) + " km");
+            if (today.equals(p.getString("dayKey", "")) && p.contains("dayStops")) {   // riding time, top speed and stops, from the phone's GPS
+                int rm = p.getInt("dayRide", 0), top = p.getInt("dayTop", 0), st = p.getInt("dayStops", 0);
+                ts.append(" \u00b7 ").append(rm >= 60 ? (rm / 60) + "h" + String.format(Locale.US, "%02d", rm % 60) + "m" : rm + "m");
+                ts.append(" \u00b7 MAX ").append(top).append(" \u00b7 ").append(st).append(st == 1 ? " STOP" : " STOPS");
+            }
+            v.put("tstr", ts.toString());
         }
 
         // noon, golden hour and day length from the sunrise and sunset already on the face
