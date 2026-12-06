@@ -245,7 +245,7 @@ data = [
     F('tlc', 380, 186, 11, '#96D7FF', align='END', width=130, font='barlow_medium', sample='PLATEAU \u00b7 SAVANNA Aw'),
     F('tstr', 225, 206, 14, '#FFFFFF', font='barlow_semibold', width=262, sample='TODAY 69 km \u00b7 2h40m \u00b7 MAX 72 \u00b7 14 STOPS'),
     F('tfog', 211, 320, 11, '#BED7E1', font='barlow_medium', width=110, sample='BASE 625m \u00b7 FOG LOW'),
-    F('alt', 352, 289, 19, '#FFFFFF', align='START', width=80, font='barlow_semibold', template='%s m', sample='740'),
+    F('talt', 350, 293, 13, '#BEC8D7', align='START', width=76, font='barlow_medium', sample='571 m ASL'),
     F('thr1', 392, 305, 12, '#FFC878', align='END', width=110, font='barlow_medium', sample='HEAT RISK LOW'),
     F('thr2', 392, 319, 12, '#BED7E1', align='END', width=110, font='barlow_medium', sample='FEELS 28\u00b0 \u00b7 WBGT 24'),
     F('tprs', 296, 333, 12, '#C8D2E1', align='START', width=100, font='barlow_medium', sample='1017 hPa \u00b7 FALLING'),

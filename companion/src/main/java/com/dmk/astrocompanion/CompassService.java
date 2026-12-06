@@ -455,9 +455,9 @@ public class CompassService extends ComplicationDataSourceService {
         pt.setStyle(Paint.Style.FILL);
         pt.setColor(0xFFBEC8D7);
         android.graphics.Path t = new android.graphics.Path();
-        t.moveTo(322, 300);
-        t.lineTo(334, 278);
-        t.lineTo(346, 300);
+        t.moveTo(331, 294);
+        t.lineTo(338, 282);
+        t.lineTo(345, 294);
         t.close();
         cv.drawPath(t, pt);
     }

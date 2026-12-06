@@ -375,6 +375,15 @@ final class Trail {
         String[] sea = split(p.getString("gSea", ""));
         if (sea.length == 2) a.add("SEA " + sea[0] + " km " + Astro.dir8(Double.parseDouble(sea[1])));
         v.put("ra", rot(a, 16, 'C'));
+        {   // height above sea level; the "ASL" label only where it fits (under 1000 m)
+            String al = v.get("alt");
+            try {
+                int an = Integer.parseInt(al);
+                v.put("talt", an < 1000 ? an + " m ASL" : an + " m");
+            } catch (Exception ex) {
+                v.put("talt", "");
+            }
+        }
         {   // distance travelled today (phone GPS); steps stay on their own line
             String today = new SimpleDateFormat("yyyyMMdd", Locale.US).format(new Date(now));
             String km = today.equals(p.getString("dayKey", "")) ? p.getString("dayKm", "") : "";
