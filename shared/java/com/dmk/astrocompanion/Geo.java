@@ -18,7 +18,7 @@ import java.util.Locale;
 final class Geo {
     private static final long DAY = 86_400_000L;
     /** Bump to make every phone/watch look its place up again (e.g. after a fix to a lookup). */
-    static final int VER = 14;
+    static final int VER = 15;
     /** Terrain grid: N x N elevations over +- SPAN degrees around the place. */
     static final int N = 10;
     static final double SPAN = 0.2;
@@ -701,6 +701,16 @@ final class Geo {
         String url = String.format(Locale.US, "https://macrostrat.org/api/v2/mobile/map_query?lat=%.5f&lng=%.5f&z=11", lat, lon);
         JSONObject d = new JSONObject(Net.get(url)).getJSONObject("success").getJSONObject("data");
         JSONArray m = d.optJSONArray("mapData");
+        if (m == null || m.length() == 0) {   // second source: the unit map at medium scale
+            try {
+                JSONArray u = new JSONObject(Net.get(String.format(Locale.US,
+                        "https://macrostrat.org/api/v2/geologic_units/map?lat=%.5f&lng=%.5f&scale=medium&response=long", lat, lon)))
+                        .getJSONObject("success").getJSONArray("data");
+                if (u.length() > 0) m = u;
+            } catch (Throwable t) {
+                Log.w(Store.TAG, "geo rock 2: " + t);
+            }
+        }
         if (m == null || m.length() == 0) return "";
         JSONObject o = m.getJSONObject(0);
         String full = o.optString("lith", "").trim();
@@ -742,6 +752,15 @@ final class Geo {
         if (r.contains("BASALT") && lat > 14 && lat < 24 && lon > 71 && lon < 82) return "66 Ma";   // Deccan Traps
         if (r.contains("GNEISS") || r.contains("GRANITE")) return lat < 24 && lon > 74 ? "2.5 Ga" : "";
         if (r.contains("ALLUVIUM")) return "<2 Ma";
+        return "";
+    }
+
+    /** Well-known name of the rock province, for where the online map gives no unit description; "" otherwise. */
+    static String rockDesc(String rock, double lat, double lon) {
+        String r = rock == null ? "" : rock.toUpperCase(java.util.Locale.US);
+        if (r.contains("BASALT") && lat > 14 && lat < 24 && lon > 71 && lon < 82) return "DECCAN TRAPS VOLCANIC PROVINCE";
+        if ((r.contains("GNEISS") || r.contains("GRANITE")) && lat < 24 && lon > 74) return "PENINSULAR GNEISSIC COMPLEX";
+        if (r.contains("ALLUVIUM") && lat > 24) return "INDO-GANGETIC ALLUVIAL PLAIN";
         return "";
     }
 

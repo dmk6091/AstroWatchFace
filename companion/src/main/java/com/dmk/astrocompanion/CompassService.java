@@ -442,7 +442,7 @@ public class CompassService extends ComplicationDataSourceService {
     }
 
     private static void pills(Canvas cv, Paint pt) {
-        for (int[] r : new int[][]{{88, 194, 362, 218}, {88, 226, 362, 250}}) {
+        for (int[] r : new int[][]{{88, 194, 362, 218}, {88, 221, 362, 252}}) {
             pt.setStyle(Paint.Style.FILL);
             pt.setColor(0x990A181E);
             cv.drawRoundRect(new RectF(r[0], r[1], r[2], r[3]), 11, 11, pt);

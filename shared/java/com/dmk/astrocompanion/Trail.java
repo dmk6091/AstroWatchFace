@@ -421,8 +421,9 @@ final class Trail {
             StringBuilder rk = new StringBuilder();
             if (!type.isEmpty()) rk.append(cut(type.toUpperCase(Locale.US), 22));
             if (!age.isEmpty()) rk.append(rk.length() > 0 ? " \u00b7 " : "").append(age);
-            if (rx.length > 1 && !rx[1].isEmpty()) {
-                String dn = rx[1].toUpperCase(Locale.US);
+            String desc = rx.length > 1 && !rx[1].isEmpty() ? rx[1] : Geo.rockDesc(p.getString("gRock", ""), lat, lon);
+            if (!desc.isEmpty()) {
+                String dn = desc.toUpperCase(Locale.US);
                 int room = 50 - rk.length() - 3;
                 if (room >= 8) {
                     if (dn.length() > room) {   // cut between words, not in the middle of one
