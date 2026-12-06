@@ -402,7 +402,6 @@ final class Trail {
                 } catch (Exception ignored) {
                 }
             }
-            b.add("DAY " + w[0]);
         }
         {   // the sky in words, from the weather code
             int wc = p.getInt("wcode", -1);
@@ -410,7 +409,7 @@ final class Trail {
             String sky = wc < 0 ? "" : wc == 0 ? (isDayNow ? "CLEAR SKY" : "CLEAR NIGHT") : wc == 1 ? "MOSTLY CLEAR" : wc == 2 ? "PART CLOUDY"
                     : wc == 3 ? "OVERCAST" : wc <= 48 ? "FOG" : wc <= 57 ? "DRIZZLE" : wc <= 67 ? "RAIN" : wc <= 77 ? "SNOW"
                     : wc <= 82 ? "SHOWERS" : wc <= 86 ? "SNOW SHOWERS" : "THUNDERSTORM";
-            if (!sky.isEmpty()) b.add(sky);
+            v.put("tsky", sky);
             double hiT = Store.d(p, "tHi", Double.NaN), loT = Store.d(p, "tLo", Double.NaN);
             v.put("thl", Double.isNaN(hiT) || Double.isNaN(loT) ? "" : "H " + Math.round(hiT) + "\u00b0 \u00b7 L " + Math.round(loT) + "\u00b0");
         }
