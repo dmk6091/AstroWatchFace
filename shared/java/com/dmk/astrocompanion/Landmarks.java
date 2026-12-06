@@ -93,19 +93,30 @@ final class Landmarks {
         return new String[]{f[0] + " " + f[1] + " km " + f[2], f[0] + " " + f[1] + " km"};
     }
 
-    /** Prefer the map lookup ("NAME|km|lat|lon" in prefs); fall back to the offline list. */
+    /** The nearer of the map lookup ("NAME|km|lat|lon" in prefs) and the built-in list of well-known ghats; a well-known ghat
+     *  wins when it is at most 5 km farther than a small local pass, so tiny khinds don't push Katraj or Bhor off the face. */
     static String[] passFor(android.content.SharedPreferences p, double lat, double lon) {
+        String[] known = pass(lat, lon);
+        double knownKm = Double.NaN;
+        if (known.length >= 2) {
+            try {
+                knownKm = Double.parseDouble(known[1].replaceAll("^.* (\\d+) km$", "$1"));
+            } catch (Exception ignored) {
+            }
+        }
         String[] f = p.getString("gPass", "").split("\\|", -1);
         if (f.length >= 4 && !f[0].isEmpty()) {
             try {
                 double la = Double.parseDouble(f[2]), lo = Double.parseDouble(f[3]);
                 double km = Quakes.km(lat, lon, la, lo);
                 String dir = Astro.dir8(Trail.bearing(lat, lon, la, lo));
-                return new String[]{f[0] + " " + Math.round(km) + " km " + dir, f[0] + " " + Math.round(km) + " km"};
+                if (Double.isNaN(knownKm) || Math.round(km) < knownKm - 5) {
+                    return new String[]{f[0] + " " + Math.round(km) + " km " + dir, f[0] + " " + Math.round(km) + " km"};
+                }
             } catch (Exception ignored) {
             }
         }
-        return pass(lat, lon);
+        return known;
     }
 
     // ---- soil type (India's standard classes), nearest sample town within 300 km. Regional approximation.
