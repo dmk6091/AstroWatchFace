@@ -279,7 +279,17 @@ final class Engine {
         double sw = Store.d(p, "sw", Double.NaN);
         if (!Double.isNaN(sw)) al.append(" · SW ").append(Math.round(sw));
         v.put("arcl", al.toString());
-        if (!Double.isNaN(sea)) v.put("tpres", Math.round(sea) + " hPa" + (v.get("btrend") == null ? "" : " " + v.get("btrend")));
+        if (!Double.isNaN(sea)) {
+            String word = "";
+            try {   // the 3-hour change as a word: a number with a minus sign is easy to misread
+                if (v.get("btrend") != null) {
+                    double dp = Double.parseDouble(v.get("btrend").replace('\u2212', '-').replaceAll("[^0-9.+-]", ""));
+                    word = " \u00b7 " + (Math.abs(dp) < 1.0 ? "STEADY" : dp > 0 ? "RISING" : "FALLING");
+                }
+            } catch (Exception ignored) {
+            }
+            v.put("tpres", Math.round(sea) + " hPa" + word);
+        }
         if (loc) {
             double saz = Astro.sunAzimuth(now, lat, lon);
             StringBuilder ar = new StringBuilder("SUN ").append(Math.round(saz) % 360).append('°').append(Astro.dir8(saz));

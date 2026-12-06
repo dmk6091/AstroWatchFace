@@ -191,7 +191,6 @@ active = [
     T(226, 206, '%s steps   \u00b7   %s%%   \u00b7', ['[STEP_COUNT]', STEPS_PCT], size=15, color='#FFFFFF', align='END',
       font='barlow_semibold', width=150, sample=['8420', '84']),
     T(56, 278, '%s\u00b0', [TEMP], size=38, color='#FFFFFF', font='barlow_semibold', align='START', width=90, sample=['29']),
-    T(60, 316, 'RAIN %s%%', [RAIN], size=12, color='#78BEFF', font='barlow_medium', align='START', width=100, sample=['0']),
 ]
 GOLD, VIOLET, BLUE, MINT, WHITE = '#EBB450', '#BEA0F0', '#78B4FF', '#96C8A0', '#F0F0F0'
 
@@ -220,13 +219,13 @@ def R(name, x, y, size, color, align, width, slotw, sample):
 data = [
     F('tloc', 225, 35, 11, '#C8D7E1', width=190, font='barlow_medium', sample='RAVET'),
     F('trl', 225, 49, 12, ICE, width=210, font='barlow_medium', sample='AKURDI 3 km NE \u00b7 NH48 2 km W'),
+    F('thl', 58, 316, 12, '#78BEFF', align='START', width=100, font='barlow_medium', sample='H 31\u00b0 \u00b7 L 19\u00b0'),
     F('tdl1', 78, 108, 12, GOLD, align='START', width=70, font='barlow_medium', sample='DAY 11h07'),
-    F('tdl2', 78, 122, 12, MINT, align='START', width=70, font='barlow_medium', sample='+1m12s/day'),
     F('thum', 78, 136, 12, BLUE, align='START', width=70, font='barlow_medium', sample='HUM 61%'),
     F('tasc', 372, 108, 12, '#7FE0A0', align='END', width=80, font='barlow_medium', sample='ASC +120 m'),
     F('tdsc', 372, 122, 12, '#FFAA6E', align='END', width=80, font='barlow_medium', sample='DESC -85 m'),
     F('tvis', 372, 136, 12, WHITE, align='END', width=70, font='barlow_medium', sample='VIS 9 km'),
-    F('tl4', 380, 171, 11, MINT, align='END', width=110, font='barlow_medium', sample='Kp 2 \u00b7 AQI 126'),
+    R('tl4r', 380, 171, 11, MINT, 'END', 110, 20, 'AQI 111 \u00b7 PM2.5 32'),
     F('te1', 160, 170, 12, '#78E68C', align='END', width=90, font='barlow_medium', sample='N W GHATS'),
     F('te2', 160, 183, 12, '#78E68C', align='END', width=90, font='barlow_medium', sample='FOREST'),
     F('cdn', 225, 176, 14, '#FFB86B', width=220, font='barlow_medium', sample='SUNSET IN 5h 49m'),
@@ -239,7 +238,6 @@ data = [
     F('tdist', 186, 262, 12, WHITE, align='START', width=56, font='barlow_medium', sample='PUNE \u00b7 MH'),
     R('rb', 392, 262, 12, VIOLET, 'END', 80, 14, 'NOON 12:25'),
     R('ra', 225, 306, 12, BLUE, 'CENTER', 110, 16, 'DURGA TEKDI 692m'),
-    F('dew', 60, 303, 12, SOFT, align='START', width=100, font='barlow_medium', template='%s', sample='DEW 19\u00b0'),
     F('tseis', 232, 279, 12, '#FFAA6E', width=120, font='barlow_medium', sample='SEISMIC ZONE III'),
     T(232, 294, 'UV %s \u00b7 BURN %s min', ['round([WEATHER.UV_INDEX])', '([WEATHER.UV_INDEX] < 1.12 ? 60 : round(67 / [WEATHER.UV_INDEX]))'], size=12, color='#FFE678', font='barlow_medium', width=130,
       pre='<Transform target="alpha" value=%s/>' % q('(%s && [WEATHER.UV_INDEX] >= 1) ? 255 : 0' % WXA), sample=['6', '22']),

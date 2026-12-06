@@ -228,19 +228,27 @@ final class Trail {
                 : cape < 2500 || li > -4 ? "STORM HIGH" : "STORM SEVERE";
         v.put("tl2", storm + (Double.isNaN(rain) ? "" : " · RAIN 24h " + Math.round(rain) + " mm"));
         v.put("tl3", cut(p.getString("trFlora", ""), 34));
-        double kp = Store.d(p, "kp", Double.NaN), aqi = Store.d(p, "aqi", Double.NaN);
+        double aqi = Store.d(p, "aqi", Double.NaN);
         StringBuilder m = new StringBuilder();
-        // (the Kp space-weather index was removed: no astronomy on this face)
-        if (!Double.isNaN(aqi)) m.append(m.length() > 0 ? " · " : "").append("AQI ").append(Math.round(aqi));
+        if (!Double.isNaN(aqi)) m.append("AQI ").append(Math.round(aqi));
         double pm = Store.d(p, "pm25", Double.NaN);
         if (!Double.isNaN(pm)) m.append(m.length() > 0 ? " \u00b7 " : "").append("PM2.5 ").append(Math.round(pm));
-        v.put("tl4", m.toString());
+        java.util.List<String> aq = new java.util.ArrayList<>();
+        aq.add(m.toString());
+        if (!Double.isNaN(aqi)) {   // the same air quality in words (no need to tell colours apart)
+            String aqWord = aqi <= 50 ? "GOOD" : aqi <= 100 ? "MODERATE" : aqi <= 150 ? "SENSITIVE" : aqi <= 200 ? "UNHEALTHY"
+                    : aqi <= 300 ? "VERY BAD" : "HAZARDOUS";
+            aq.add("AQI " + Math.round(aqi) + " \u00b7 " + aqWord);
+        }
+        v.put("tl4r", m.length() == 0 ? "" : rot(aq, 20, 'R'));
         v.put("tpm", "");
         // cloud base (spread x 125 m above ground) and fog risk from the temperature / dew point spread
         double tdb = Store.d(p, "temp", Double.NaN), ddw = Store.d(p, "dew", Double.NaN);
         if (!Double.isNaN(tdb) && !Double.isNaN(ddw)) {
             double spread = Math.max(0, tdb - ddw);
-            v.put("tfog", "BASE " + Math.round(spread * 125 / 5.0) * 5 + "m \u00b7 FOG " + (spread < 1.5 ? "HIGH" : spread < 3.5 ? "MED" : "LOW"));
+            double cc = Store.d(p, "trCloud", Double.NaN);
+            String fog = "FOG " + (spread < 1.5 ? "HIGH" : spread < 3.5 ? "MED" : "LOW");
+            v.put("tfog", (!Double.isNaN(cc) && cc < 15 ? "CLEAR" : "BASE " + Math.round(spread * 125 / 5.0) * 5 + "m") + " \u00b7 " + fog);
         }
         v.put("tseis", Landmarks.seismic(lat, lon));
         // heat stress: wet-bulb (Stull) and a shade WBGT estimate from temperature and humidity
@@ -390,11 +398,21 @@ final class Trail {
                 try {
                     int sec = Integer.parseInt(w[1].replaceAll("[^0-9]", ""));
                     String sg = w[1].startsWith("+") ? "+" : "\u2212";
-                    v.put("tdl2", sg + (sec >= 60 ? sec / 60 + "m" + String.format(Locale.US, "%02d", sec % 60) + "s" : sec + "s") + "/d");
+                    v.put("tdl2", "");
                 } catch (Exception ignored) {
                 }
             }
             b.add("DAY " + w[0]);
+        }
+        {   // the sky in words, from the weather code
+            int wc = p.getInt("wcode", -1);
+            boolean isDayNow = p.getBoolean("isDay", true);
+            String sky = wc < 0 ? "" : wc == 0 ? (isDayNow ? "CLEAR SKY" : "CLEAR NIGHT") : wc == 1 ? "MOSTLY CLEAR" : wc == 2 ? "PART CLOUDY"
+                    : wc == 3 ? "OVERCAST" : wc <= 48 ? "FOG" : wc <= 57 ? "DRIZZLE" : wc <= 67 ? "RAIN" : wc <= 77 ? "SNOW"
+                    : wc <= 82 ? "SHOWERS" : wc <= 86 ? "SNOW SHOWERS" : "THUNDERSTORM";
+            if (!sky.isEmpty()) b.add(sky);
+            double hiT = Store.d(p, "tHi", Double.NaN), loT = Store.d(p, "tLo", Double.NaN);
+            v.put("thl", Double.isNaN(hiT) || Double.isNaN(loT) ? "" : "H " + Math.round(hiT) + "\u00b0 \u00b7 L " + Math.round(loT) + "\u00b0");
         }
         {   // the age of the rock takes its turn in the same spot as golden hour and day length
             String age = Geo.rockAge(p.getString("gRock", ""), lat, lon);
@@ -466,7 +484,7 @@ final class Trail {
 
         double ws = Store.d(p, "trWind", Double.NaN), wd = Store.d(p, "trWdir", Double.NaN), cl = Store.d(p, "trCloud", Double.NaN),
                 vis = Store.d(p, "trVis", Double.NaN);
-        if (!Double.isNaN(ws)) v.put("twind", "WIND " + Math.round(ws) + (Double.isNaN(wd) ? "" : " " + Astro.dir8(wd)));
+        if (!Double.isNaN(ws)) v.put("twind", Math.round(ws) + " km/h" + (Double.isNaN(wd) ? "" : " " + Astro.dir8(wd)));
         if (!Double.isNaN(cl)) v.put("tcloud", "CLOUD " + Math.round(cl) + "%");
         if (!Double.isNaN(vis)) v.put("tvis", "VIS " + (vis >= 10_000 ? Math.round(vis / 1000.0) : String.format(Locale.US, "%.1f", vis / 1000.0)) + " km");
         String hum = v.get("hum");

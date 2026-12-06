@@ -37,7 +37,7 @@ final class Fetch {
             String url = String.format(Locale.US, "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f"
                     + "&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,"
                     + "wind_direction_10m,pressure_msl,surface_pressure,weather_code,is_day,dew_point_2m"
-                    + "&daily=sunrise,sunset,precipitation_probability_max,uv_index_max&hourly=uv_index,pressure_msl"
+                    + "&daily=sunrise,sunset,precipitation_probability_max,uv_index_max,temperature_2m_max,temperature_2m_min&hourly=uv_index,pressure_msl"
                     + "&timezone=auto&timeformat=unixtime&forecast_days=2" + Rain.PARAMS, lat, lon);
             JSONObject j = new JSONObject(Net.get(url));
             try {
@@ -94,6 +94,9 @@ final class Fetch {
             JSONArray pp = daily.optJSONArray("precipitation_probability_max"), um = daily.optJSONArray("uv_index_max");
             Store.putD(e, "rainDay", pp == null || pp.isNull(0) ? Double.NaN : pp.getDouble(0));
             Store.putD(e, "uvMax", um == null || um.isNull(0) ? Double.NaN : um.getDouble(0));
+            JSONArray tx = daily.optJSONArray("temperature_2m_max"), tn = daily.optJSONArray("temperature_2m_min");
+            Store.putD(e, "tHi", tx == null || tx.isNull(0) ? Double.NaN : tx.getDouble(0));
+            Store.putD(e, "tLo", tn == null || tn.isNull(0) ? Double.NaN : tn.getDouble(0));
             e.putLong("wTime", now);
             st.append("weather ok");
         } catch (Throwable t) {
