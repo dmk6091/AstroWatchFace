@@ -418,18 +418,21 @@ final class Trail {
             String type = rx.length > 0 && !rx[0].isEmpty() ? rx[0] : p.getString("gRock", "");
             String age = Geo.rockAge(p.getString("gRock", ""), lat, lon);
             if (age.isEmpty() && rx.length > 2) age = rx[2];
-            java.util.List<String> rk = new java.util.ArrayList<>();
-            if (!type.isEmpty()) rk.add(cut(type.toUpperCase(Locale.US), 22));
-            if (!age.isEmpty()) rk.add("ROCK " + age);
+            StringBuilder rk = new StringBuilder();
+            if (!type.isEmpty()) rk.append(cut(type.toUpperCase(Locale.US), 22));
+            if (!age.isEmpty()) rk.append(rk.length() > 0 ? " \u00b7 " : "").append(age);
             if (rx.length > 1 && !rx[1].isEmpty()) {
                 String dn = rx[1].toUpperCase(Locale.US);
-                if (dn.length() > 22) {   // cut between words, not in the middle of one
-                    int sp = dn.lastIndexOf(' ', 22);
-                    dn = sp > 8 ? dn.substring(0, sp) : dn.substring(0, 22);
+                int room = 50 - rk.length() - 3;
+                if (room >= 8) {
+                    if (dn.length() > room) {   // cut between words, not in the middle of one
+                        int sp = dn.lastIndexOf(' ', room);
+                        dn = sp > 8 ? dn.substring(0, sp) : dn.substring(0, room);
+                    }
+                    rk.append(rk.length() > 0 ? " \u00b7 " : "").append(dn);
                 }
-                rk.add(dn);
             }
-            v.put("rbk", rot(rk, 22, 'R'));
+            v.put("trk", rk.toString());
         }
         String eco = p.getString("gEco", "");
         if (!eco.isEmpty()) {
@@ -460,7 +463,6 @@ final class Trail {
         double slope = Store.d(p, "gSlope", Double.NaN), soil = Store.d(p, "trSoil", Double.NaN), rain = Store.d(p, "trRain", 0);
         StringBuilder g = new StringBuilder();
         String rock = p.getString("gRock", "").toUpperCase(Locale.US);
-        if (!rock.isEmpty()) g.append(rock.length() > 12 ? rock.substring(0, 12).trim() : rock);
         if (!Double.isNaN(slope)) g.append(g.length() > 0 ? " · " : "").append("SLOPE ").append(Math.round(slope)).append("°");
         double wet = Double.isNaN(soil) ? Double.NaN : Math.min(100, soil / 0.45 * 100);
         if (!Double.isNaN(wet)) g.append(g.length() > 0 ? " · " : "").append("SOIL ").append(Math.round(wet)).append("%");
