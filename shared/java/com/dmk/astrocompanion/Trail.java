@@ -459,6 +459,18 @@ final class Trail {
             int cut = es.length() > 10 ? es.lastIndexOf(' ', 10) : -1;
             v.put("te1", cut > 0 ? es.substring(0, cut) : es);
             v.put("te2", cut > 0 ? es.substring(cut + 1) : "");
+            {   // the full ecoregion name over up to three lines, broken between words
+                String[] ln = {"", "", ""};
+                int li = 0;
+                for (String w : eco.toUpperCase(Locale.US).split("\\s+")) {
+                    if (li < 3 && !ln[li].isEmpty() && ln[li].length() + 1 + w.length() > 21) li++;
+                    if (li >= 3) break;
+                    ln[li] = ln[li].isEmpty() ? w : ln[li] + " " + w;
+                }
+                v.put("tea", cut(ln[0], 22));
+                v.put("teb", cut(ln[1], 22));
+                v.put("tec", cut(ln[2], 22));
+            }
         }
         String[] he = split(p.getString("gHer", ""));
         if (he.length >= 3) {
