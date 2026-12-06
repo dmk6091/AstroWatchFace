@@ -18,7 +18,7 @@ import java.util.Locale;
 final class Geo {
     private static final long DAY = 86_400_000L;
     /** Bump to make every phone/watch look its place up again (e.g. after a fix to a lookup). */
-    static final int VER = 15;
+    static final int VER = 16;
     /** Terrain grid: N x N elevations over +- SPAN degrees around the place. */
     static final int N = 10;
     static final double SPAN = 0.2;
@@ -721,10 +721,17 @@ final class Geo {
         String name = o.optString("name", "").trim();
         double ta = o.optDouble("t_age", Double.NaN), ba = o.optDouble("b_age", Double.NaN);
         String age = Double.isNaN(ta) || Double.isNaN(ba) ? "" : ageRange(ta, ba);
-        e.putString("gRockX", lith + "|" + name + "|" + age);
+        e.putString("gRockX", lith + "|" + name + "|" + age + "|" + (Double.isNaN(ta) || Double.isNaN(ba) ? "" : era(ta, ba)));
         s = s.split("[,;]")[0].trim().toLowerCase(Locale.US);
         s = s.replaceAll("\\b(and|with|\\bor)\\b.*", "").trim();
         return s;
+    }
+
+    /** The era (or eras) a unit spans, from its youngest and oldest age in Ma. */
+    static String era(double young, double old) {
+        String a = young < 66 ? "CENOZOIC" : young < 252 ? "MESOZOIC" : young < 541 ? "PALEOZOIC" : "PRECAMBRIAN";
+        String b = old < 66 ? "CENOZOIC" : old < 252 ? "MESOZOIC" : old < 541 ? "PALEOZOIC" : "PRECAMBRIAN";
+        return a.equals(b) ? a : b + "-" + a;
     }
 
     /** "23-145 Ma" from the youngest and oldest age of the unit; billions as "Ga". */
@@ -758,9 +765,9 @@ final class Geo {
     /** Well-known name of the rock province, for where the online map gives no unit description; "" otherwise. */
     static String rockDesc(String rock, double lat, double lon) {
         String r = rock == null ? "" : rock.toUpperCase(java.util.Locale.US);
-        if (r.contains("BASALT") && lat > 14 && lat < 24 && lon > 71 && lon < 82) return "DECCAN TRAPS VOLCANIC PROVINCE";
-        if ((r.contains("GNEISS") || r.contains("GRANITE")) && lat < 24 && lon > 74) return "PENINSULAR GNEISSIC COMPLEX";
-        if (r.contains("ALLUVIUM") && lat > 24) return "INDO-GANGETIC ALLUVIAL PLAIN";
+        if (r.contains("BASALT") && lat > 14 && lat < 24 && lon > 71 && lon < 82) return "MESOZOIC-CENOZOIC VOLCANIC ROCKS";
+        if ((r.contains("GNEISS") || r.contains("GRANITE")) && lat < 24 && lon > 74) return "ARCHEAN GNEISSIC ROCKS";
+        if (r.contains("ALLUVIUM") && lat > 24) return "CENOZOIC ALLUVIAL DEPOSITS";
         return "";
     }
 
