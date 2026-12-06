@@ -237,7 +237,7 @@ data = [
     F('tgust', 114, 277, 12, WHITE, align='START', width=64, font='barlow_medium', sample='GUST 24'),
     F('tcloud', 114, 292, 12, WHITE, align='START', width=64, font='barlow_medium', sample='CLOUD 18%'),
     F('tdist', 186, 262, 12, WHITE, align='START', width=56, font='barlow_medium', sample='PUNE \u00b7 MH'),
-    R('rb', 392, 262, 12, '#D8CCFF', 'END', 80, 14, 'NOON 12:25'),
+    R('rbk', 392, 262, 12, '#D8CCFF', 'END', 120, 22, 'FLOOD BASALT'),
     R('ra', 225, 306, 12, BLUE, 'CENTER', 110, 16, 'DURGA TEKDI 692m'),
     F('tseis', 232, 279, 12, '#FFAA6E', width=120, font='barlow_medium', sample='SEISMIC ZONE III'),
     T(232, 294, 'UV %s \u00b7 BURN %s min', ['round([WEATHER.UV_INDEX])', '([WEATHER.UV_INDEX] < 1.12 ? 60 : round(67 / [WEATHER.UV_INDEX]))'], size=12, color='#FFE678', font='barlow_medium', width=130,

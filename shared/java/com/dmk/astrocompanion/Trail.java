@@ -413,11 +413,24 @@ final class Trail {
             double hiT = Store.d(p, "tHi", Double.NaN), loT = Store.d(p, "tLo", Double.NaN);
             v.put("thl", Double.isNaN(hiT) || Double.isNaN(loT) ? "" : "H " + Math.round(hiT) + "\u00b0 \u00b7 L " + Math.round(loT) + "\u00b0");
         }
-        {   // the age of the rock takes its turn in the same spot as golden hour and day length
+        {   // the rock under you, as the status bar shows it: type, age, and the map's description of the unit
+            String[] rx = p.getString("gRockX", "").split("\\|", -1);
+            String type = rx.length > 0 && !rx[0].isEmpty() ? rx[0] : p.getString("gRock", "");
             String age = Geo.rockAge(p.getString("gRock", ""), lat, lon);
-            if (!age.isEmpty()) b.add("ROCK " + age);
+            if (age.isEmpty() && rx.length > 2) age = rx[2];
+            java.util.List<String> rk = new java.util.ArrayList<>();
+            if (!type.isEmpty()) rk.add(cut(type.toUpperCase(Locale.US), 22));
+            if (!age.isEmpty()) rk.add("ROCK " + age);
+            if (rx.length > 1 && !rx[1].isEmpty()) {
+                String dn = rx[1].toUpperCase(Locale.US);
+                if (dn.length() > 22) {   // cut between words, not in the middle of one
+                    int sp = dn.lastIndexOf(' ', 22);
+                    dn = sp > 8 ? dn.substring(0, sp) : dn.substring(0, 22);
+                }
+                rk.add(dn);
+            }
+            v.put("rbk", rot(rk, 22, 'R'));
         }
-        v.put("rb", rot(b, 14, 'R'));
         String eco = p.getString("gEco", "");
         if (!eco.isEmpty()) {
             String es = ecoShort(eco);

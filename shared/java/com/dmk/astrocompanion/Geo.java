@@ -18,7 +18,7 @@ import java.util.Locale;
 final class Geo {
     private static final long DAY = 86_400_000L;
     /** Bump to make every phone/watch look its place up again (e.g. after a fix to a lookup). */
-    static final int VER = 13;
+    static final int VER = 14;
     /** Terrain grid: N x N elevations over +- SPAN degrees around the place. */
     static final int N = 10;
     static final double SPAN = 0.2;
@@ -53,7 +53,7 @@ final class Geo {
         if (!key.equals(p.getString("gKey", "")) && restorePlace(p, e, key, now)) return "geo cached (saved place)";
         if (!key.equals(p.getString("gKey", ""))) {
             // a different place (a new data version only re-fetches: old values stay until new ones arrive): never keep the old place's name, river, rock... while the new ones load
-            for (String k : new String[]{"gPlace", "gDist", "gPeak", "gRiver", "gHer", "gSan", "gEco", "gRock", "gClim",
+            for (String k : new String[]{"gPlace", "gDist", "gPeak", "gRiver", "gHer", "gSan", "gEco", "gRock", "gRockX", "gClim",
                     "gElev", "gSlope", "gPass", "gRail", "gHwy", "gRoadT", "gRoadTry"}) e.remove(k);
         }
         Grid.budgetEnd = System.currentTimeMillis() + 75_000L;   // all map queries of this refresh share 75 s: every one has an offline fallback
@@ -79,7 +79,7 @@ final class Geo {
             fails.add("ecoregion: " + Grid.why(t));
         }
         try {
-            String rk = rock(lat, lon);
+            String rk = rock(e, lat, lon);
             e.putString("gRock", rk.isEmpty() ? rockOffline(lat, lon) : rk);   // the online map has gaps (none at Pune): coarse built-in table
             ok++;
         } catch (Throwable t) {
@@ -204,7 +204,7 @@ final class Geo {
 
     // ------------------------------------------------------------ saved places
 
-    private static final String[] PLACE_KEYS = {"gPlace", "gDist", "gPeak", "gRiver", "gHer", "gSan", "gEco", "gRock", "gClim",
+    private static final String[] PLACE_KEYS = {"gPlace", "gDist", "gPeak", "gRiver", "gHer", "gSan", "gEco", "gRock", "gRockX", "gClim",
             "gElev", "gSlope", "gPass", "gSea", "gRail", "gHwy"};
 
     /** Remembers the complete place data of up to 16 places (home, work, usual delivery areas), newest first. */
@@ -697,17 +697,31 @@ final class Geo {
     }
 
     /** Main rock type at the place (Macrostrat geologic map). */
-    private static String rock(double lat, double lon) throws Exception {
+    private static String rock(SharedPreferences.Editor e, double lat, double lon) throws Exception {
         String url = String.format(Locale.US, "https://macrostrat.org/api/v2/mobile/map_query?lat=%.5f&lng=%.5f&z=11", lat, lon);
         JSONObject d = new JSONObject(Net.get(url)).getJSONObject("success").getJSONObject("data");
         JSONArray m = d.optJSONArray("mapData");
         if (m == null || m.length() == 0) return "";
         JSONObject o = m.getJSONObject(0);
-        String s = o.optString("lith", "");
+        String full = o.optString("lith", "").trim();
+        String s = full;
         if (s.isEmpty()) s = o.optString("name", "");
+        // the rock type as the map names it ("Flood basalt"), the unit's description and its age range, like the status bar
+        String lith = full.split("[,;]")[0].trim();
+        String name = o.optString("name", "").trim();
+        double ta = o.optDouble("t_age", Double.NaN), ba = o.optDouble("b_age", Double.NaN);
+        String age = Double.isNaN(ta) || Double.isNaN(ba) ? "" : ageRange(ta, ba);
+        e.putString("gRockX", lith + "|" + name + "|" + age);
         s = s.split("[,;]")[0].trim().toLowerCase(Locale.US);
         s = s.replaceAll("\\b(and|with|\\bor)\\b.*", "").trim();
         return s;
+    }
+
+    /** "23-145 Ma" from the youngest and oldest age of the unit; billions as "Ga". */
+    private static String ageRange(double young, double old) {
+        if (old >= 1000) return String.format(Locale.US, "%.1f\u2013%.1f Ga", young / 1000, old / 1000);
+        if (young < 1 && old < 1) return "<1 Ma";
+        return Math.round(young) + "\u2013" + Math.round(old) + " Ma";
     }
 
     /** Coarse built-in rock type by nearest sample town (within 150 km), for where the online geology map has no data. Approximate. */
