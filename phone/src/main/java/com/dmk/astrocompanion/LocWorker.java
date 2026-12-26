@@ -30,6 +30,7 @@ public class LocWorker extends androidx.work.Worker {
         try {
             Store.p(c).edit().putLong("locJobT", System.currentTimeMillis()).apply();
             MoveService.start(c);   // brings the travel service back if Android stopped it or the phone restarted
+            MoveService.syncFa(c);  // today's distance from Field Atlas goes to the watch even when the service itself cannot run
             Where.update(c);
             push(c);
         } catch (Throwable ignored) {
