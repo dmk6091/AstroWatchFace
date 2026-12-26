@@ -27,6 +27,7 @@ public class MoveService extends Service {
     static final String PREF = "moveOn";
     private static final String CH = "astro_move";
     private LocationCallback cb;
+    private android.database.ContentObserver faObs;
 
     static boolean enabled(Context c) {
         return Store.p(c).getBoolean(PREF, true);
@@ -56,6 +57,27 @@ public class MoveService extends Service {
         } catch (Throwable t) {
             stopSelf();
             return START_NOT_STICKY;
+        }
+        if (faObs == null) {   // Field Atlas publishes today's distance often: follow it at once, even when this service gets no GPS points
+            faObs = new android.database.ContentObserver(new android.os.Handler(getMainLooper())) {
+                @Override
+                public void onChange(boolean selfChange) {
+                    final Context cx = getApplicationContext();
+                    new Thread(() -> syncFa(cx)).start();
+                }
+            };
+            try {
+                getContentResolver().registerContentObserver(android.provider.Settings.Global.getUriFor("netspeed_daykm"), false, faObs);
+            } catch (Throwable ignored) {
+            }
+        }
+        new Thread(() -> syncFa(getApplicationContext())).start();
+        if (cb != null) {   // started again (the 15-minute job does this): register afresh in case Android silently stopped the updates
+            try {
+                LocationServices.getFusedLocationProviderClient(this).removeLocationUpdates(cb);
+            } catch (Throwable ignored) {
+            }
+            cb = null;
         }
         if (cb == null) {
             cb = new LocationCallback() {
@@ -107,14 +129,8 @@ public class MoveService extends Service {
             } else if (d[0] < 40f) return;                              // standing still: keep the old reference point
         }
         km += add;
-        try {   // Field Atlas (the status bar module) publishes its own distance for today: use that, so both always match
-            String fa = android.provider.Settings.Global.getString(c.getContentResolver(), "netspeed_daykm");
-            if (fa != null) {
-                String[] q = fa.split(",");
-                if (q.length >= 3 && q[1].equals(day) && System.currentTimeMillis() - Long.parseLong(q[2]) < 30 * 60_000L) km = Double.parseDouble(q[0]);
-            }
-        } catch (Throwable ignored) {
-        }
+        double faD = faKm(c, day);   // Field Atlas (the status bar module) publishes its own distance for today: use that, so both always match
+        if (faD >= 0) km = faD;
         SharedPreferences.Editor e = p.edit();
         Store.putD(e, "dyKm", km);
         Store.putD(e, "dyLat", l.getLatitude());
@@ -126,13 +142,57 @@ public class MoveService extends Service {
         boolean send = Math.abs(km - Store.d(p, "dySent", -1)) >= 0.5 || !p.getString("dySentDay", "").equals(day) || stops != p.getInt("dySentStops", -1);
         if (send) {
             Store.putD(e, "dySent", km);
-            e.putString("dySentDay", day).putInt("dySentStops", stops);
+            e.putString("dySentDay", day).putLong("dySentT", System.currentTimeMillis()).putInt("dySentStops", stops);
         }
         e.apply();
         if (send) {
             final String payload = Link.K_DIST + "=" + String.format(java.util.Locale.US, "%.2f", km) + "," + day + ","
                     + Math.round(rideS / 60) + "," + Math.round(top * 3.6) + "," + stops;
             new Thread(() -> LocWorker.sendRaw(c, payload)).start();
+        }
+    }
+
+    /** Field Atlas's distance for today ("km,day,epochMs"), or -1 when it is missing, for another day, or older than 30 minutes. */
+    private static double faKm(Context c, String day) {
+        try {
+            String fa = android.provider.Settings.Global.getString(c.getContentResolver(), "netspeed_daykm");
+            if (fa == null) return -1;
+            String[] q = fa.split(",");
+            if (q.length >= 3 && q[1].equals(day) && System.currentTimeMillis() - Long.parseLong(q[2]) < 30 * 60_000L) return Double.parseDouble(q[0]);
+        } catch (Throwable ignored) {
+        }
+        return -1;
+    }
+
+    /** Takes Field Atlas's distance as today's total and passes it on to the watch (at most every 5 minutes, or sooner after 0.3 km). */
+    static synchronized void syncFa(Context c) {
+        SharedPreferences p = Store.p(c);
+        String day = new java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(new java.util.Date());
+        double fa = faKm(c, day);
+        if (fa < 0) return;
+        boolean same = p.getString("dyDay", "").equals(day);
+        if (same && Math.abs(fa - Store.d(p, "dyKm", 0)) < 0.05) return;
+        double rideS = same ? Store.d(p, "dyRide", 0) : 0, top = same ? Store.d(p, "dyTop", 0) : 0;
+        int stops = same ? p.getInt("dyStops", 0) : 0;
+        long now = System.currentTimeMillis();
+        boolean send = !p.getString("dySentDay", "").equals(day) || Math.abs(fa - Store.d(p, "dySent", -1)) >= 0.3 || now - p.getLong("dySentT", 0) >= 5 * 60_000L;
+        SharedPreferences.Editor e = p.edit();
+        Store.putD(e, "dyKm", fa);
+        e.putString("dyDay", day);
+        if (!same) {
+            Store.putD(e, "dyRide", 0);
+            Store.putD(e, "dyTop", 0);
+            e.putInt("dyStops", 0);
+        }
+        if (send) {
+            Store.putD(e, "dySent", fa);
+            e.putString("dySentDay", day).putLong("dySentT", now).putInt("dySentStops", stops);
+        }
+        e.apply();
+        if (send) {
+            final String payload = Link.K_DIST + "=" + String.format(java.util.Locale.US, "%.2f", fa) + "," + day + ","
+                    + Math.round(rideS / 60) + "," + Math.round(top * 3.6) + "," + stops;
+            LocWorker.sendRaw(c, payload);
         }
     }
 
@@ -157,6 +217,12 @@ public class MoveService extends Service {
     @Override
     public void onDestroy() {
         Store.p(this).edit().putLong("mvAlive", 0).apply();
+        if (faObs != null) {
+            try {
+                getContentResolver().unregisterContentObserver(faObs);
+            } catch (Throwable ignored) {
+            }
+        }
         if (cb != null) {
             try {
                 LocationServices.getFusedLocationProviderClient(this).removeLocationUpdates(cb);
