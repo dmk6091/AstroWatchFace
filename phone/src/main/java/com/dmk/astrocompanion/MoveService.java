@@ -107,6 +107,14 @@ public class MoveService extends Service {
             } else if (d[0] < 40f) return;                              // standing still: keep the old reference point
         }
         km += add;
+        try {   // Field Atlas (the status bar module) publishes its own distance for today: use that, so both always match
+            String fa = android.provider.Settings.Global.getString(c.getContentResolver(), "netspeed_daykm");
+            if (fa != null) {
+                String[] q = fa.split(",");
+                if (q.length >= 3 && q[1].equals(day) && System.currentTimeMillis() - Long.parseLong(q[2]) < 30 * 60_000L) km = Double.parseDouble(q[0]);
+            }
+        } catch (Throwable ignored) {
+        }
         SharedPreferences.Editor e = p.edit();
         Store.putD(e, "dyKm", km);
         Store.putD(e, "dyLat", l.getLatitude());
